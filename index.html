@@ -105,9 +105,10 @@ th{font-size:12px;color:var(--mut);font-weight:600}td.n,th.n{text-align:right;wh
 .ruler li.now::after{background:radial-gradient(circle,var(--brand-red) 0 2.5px,#fff 3px);box-shadow:inset 0 0 0 3px var(--blue)}.ruler li.now b{color:var(--blue-d)}
 .ruler li.bad::after{background:var(--red);box-shadow:none}.ruler li.bad b{color:var(--red)}.ruler li.rev::before{background:var(--blue)}.ruler li.rev::after{background:#E0892E;box-shadow:none}.ruler li.rev b{color:#9A4A00}
 .k-body{padding:4px 22px 22px}
-.ptabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin:0 -22px 16px;padding:0 22px;overflow-x:auto}
-.ptabs button{border:0;background:none;padding:11px 12px;font-size:13px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;margin-bottom:-1px;white-space:nowrap}
-.ptabs button.on{color:var(--blue-d);border-bottom-color:var(--blue)}
+.ptabs{display:flex;gap:4px;margin:0 0 16px;padding:4px;background:#E6EAEE;border-radius:10px;overflow-x:auto}
+.ptabs button{border:0;background:none;padding:10px 16px;font-size:14px;font-weight:700;color:var(--ink);border-radius:7px;white-space:nowrap;cursor:pointer;flex:1}
+.ptabs button:hover{background:#D7DDE3}
+.ptabs button.on{background:var(--blue);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
 .tl{list-style:none;margin:0;padding:0}.tl li{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line2);font-size:13px}.tl li span{color:var(--mut);font-size:12px}
 .prog{height:8px;border-radius:4px;background:var(--line2);margin:8px 0 10px;overflow:hidden}.prog i{display:block;height:100%;background:var(--green)}
 .teamh{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:20px 0 2px}.teamh h3{margin:0;font-size:14px;color:var(--ink)}
@@ -168,7 +169,7 @@ body.stg #envBar{display:block}body.stg{padding-top:26px}body.stg #nav{top:26px}
  .split{grid-template-columns:minmax(0,1fr)}.lp{position:static;max-height:none}
  .split.det .lp{display:none}.split:not(.det) .dp{display:none}.back{display:inline-flex}
  .row3{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}.stats .stat:last-child{grid-column:1/-1}
- .k-top,.k-body{padding-left:16px;padding-right:16px}.k-fig div{padding:10px 16px}.ruler{padding:14px 16px;grid-template-columns:repeat(4,1fr)}.ruler li{font-size:11px}.ptabs{margin:0 -16px 14px;padding:0 16px}
+ .k-top,.k-body{padding-left:16px;padding-right:16px}.k-fig div{padding:10px 16px}.ruler{padding:14px 16px;grid-template-columns:repeat(4,1fr)}.ruler li{font-size:11px}.ptabs{margin:0 0 14px}
  .tl li{grid-template-columns:1fr}
 }
 #moreSheet{position:fixed;left:8px;right:8px;bottom:72px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(26,34,48,.18);padding:8px;display:none;z-index:30}
@@ -324,7 +325,7 @@ function home(){const a=O.akses,L=LV(),sum=(l,k)=>l.reduce((s,x)=>s+num(x[k]),0)
   <div class="stats"><div class="stat"><div class="l">Proyek ${O.tahun}</div><div class="v">${L.length}</div></div>
   <div class="stat"><div class="l">Menunggu persetujuan</div><div class="v">${L.filter(x=>x.status==='MENUNGGU').length}</div></div>
   <div class="stat"><div class="l">Anggaran survey disetujui</div><div class="v">${rp(sum(ok,'anggaran'))}</div></div></div>
-  <div class="card"><h2>Proyek terbaru</h2>${L.length?`<div class="scroll"><table><tr><th>No. kartu</th><th>Pemberi tugas</th><th class="n">Anggaran survey</th><th>Status</th></tr>${L.slice(0,8).map(x=>`<tr style="cursor:pointer" onclick="openFrom('daftar','${esc(x.id)}')"><td><b>${esc(x.id)}</b>${x.idProject?`<div style="font-size:12px;color:var(--blue-d)">${esc(x.idProject)}</div>`:''}</td><td>${esc(x.customer)}</td><td class="n">${rp(x.anggaran)}</td><td>${pill(x.status)}</td></tr>`).join('')}</table></div>`:'<div class="empty"><b>Belum ada proyek</b>Proyek yang dibuat akan muncul di sini.</div>'}</div>`}
+  <div class="card"><h2>Proyek terbaru</h2>${L.length?`<div class="scroll"><table><tr><th>No. kartu</th><th>Pemberi tugas</th><th class="n">Anggaran survey</th><th>Status</th></tr>${L.slice(0,8).map(x=>`<tr style="cursor:pointer" onclick="openFrom('daftar','${esc(x.id)}')"><td><b>${esc(x.id)}</b>${x.idProject?`<div style="font-size:12px;color:var(--blue-d)">${esc(x.idProject)}</div>`:''}</td><td>${esc(x.customer)}</td><td class="n">${rp(x.anggaran)}</td><td>${pill(x.status)}${x.status==='DISETUJUI'?lunas(x.belumBayar):''}</td></tr>`).join('')}</table></div>`:'<div class="empty"><b>Belum ada proyek</b>Proyek yang dibuat akan muncul di sini.</div>'}</div>`}
 
 /* ---------- daftar & perlu tindakan ---------- */
 function listView(){const apv=V==='aksi';
@@ -386,7 +387,7 @@ function bayarCell(jenis,no,r,b){const paid=r.bayar==='DIBAYAR';
     :`<button class="btn g s" onclick="bayar('${jenis}',${no},true)">Tandai dibayar</button>`}
 function det(){const p=DET.p,b=DET.boleh,R=DET.rincian,T=DET.tim||[],teams=tims(R,T),cost=T.filter(r=>num(r.total)>0),hb=hitBayar(R,cost),lunasSemua=hb.tot>0&&hb.paid>=hb.tot;
   if(!DTAB)DTAB=b.bayar?'bayar':'ring';
-  const tabs=[['ring','Ringkasan'],['tim','Tim & biaya'],['fee','Alokasi fee'],['bayar','Pembayaran']];
+  const tabs=[['ring','Ringkasan'],['fee','Alokasi fee'],['tim','Tim & biaya'],['bayar','Pembayaran']];
   let h=`<button class="btn back" onclick="closeDet()">← Kembali ke daftar</button><section class="kartu">
   <div class="k-top"><div><div class="k-no">${esc(p.id)}</div>${p.idProject?`<div class="k-idp">ID Project <b>${esc(p.idProject)}</b></div>`:''}${p.induk?`<div class="k-idp" style="background:#FDEBDD;color:#9A4A00">Addendum ${esc(p.addendumKe)} dari <a href="#" onclick="openFrom('daftar','${esc(p.induk)}','ring');return false" style="color:inherit;font-weight:700">${esc(p.induk)}</a></div>`:''}<div class="k-cust">${esc(p.customer)}</div><div class="k-meta">${esc(titleCase(p.divisi))}. ${esc(p.penawaran)}</div></div>
   <div class="btns" style="margin:0;align-self:flex-start">${pill(p.status)}${b.edit?`<button class="btn" onclick="edit()">${b.editKeu?'Ubah (keuangan)':'Edit'}</button>`:''}<button class="btn" id="btnPdf" onclick="pdf()">Lihat PDF</button>${b.ajukan?'<button class="btn b" onclick="act(\'ajukan\')">Ajukan persetujuan</button>':''}${b.tambahTim?'<button class="btn" onclick="edit(\'tambah\')">Tambah tim</button>':''}${b.addendum?'<button class="btn" onclick="buatAddendum()">Buat addendum</button>':''}</div></div>

@@ -370,7 +370,7 @@ function alokasi(p){const net=num(p.net),fi=num(p.feeIncl),q=(x,b)=>b?pc(x/b):''
   +R('D3. Komisi',q(p.komisi,net),p.komisi)+R('D4. Expert fee',q(p.expertFee,net),p.expertFee)
   +R('Jumlah HPP',q(hpp,net),hpp,1)+R('Gross profit',q(p.laba,net),p.laba,1)
   +`<tr><td colspan="3" style="color:var(--mut);padding-top:14px">Dihitung dari fee incl. PPN</td></tr>`
-  +R('PPN',q(p.ppn,fi),p.ppn)+R('PPh',q(p.pph,fi),p.pph)+R('Total biaya, PPN &amp; PPh',q(p.totalBiaya,fi),p.totalBiaya,1)
+  +R('PPN'+(num(p.feeExcl)?' ('+pc(num(p.ppn)/num(p.feeExcl))+' dari fee excl. PPN)':''),q(p.ppn,fi),p.ppn)+R('PPh',q(p.pph,fi),p.pph)+R('Total biaya, PPN &amp; PPh',q(p.totalBiaya,fi),p.totalBiaya,1)
   +R('Porsi perusahaan',pc(p.porsiPct),p.porsi,1)+'</table></div>'}
 /** Penerima biaya tim (SAMA dengan penerimaBiaya_ di Approval.gs): BBM & tol ke driver tim, hotel & transport lain ke orang pertama tim. */
 function pesawat(r){return r.jenis==='TRANSPORT'&&/pesawat|flight|airplane/i.test(r.uraian||'')}

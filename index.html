@@ -49,6 +49,7 @@ h1{font-size:24px;line-height:1.2;margin:0 0 4px;font-weight:700;letter-spacing:
 .btn:hover{border-color:#B8C1CC;background:#FAFBFC}.btn.b{background:var(--blue);color:#fff;border-color:var(--blue)}.btn.b:hover{background:var(--blue-d)}
 .btn.p{background:var(--ink);color:#fff;border-color:var(--ink)}.btn.g{background:var(--green);color:#fff;border-color:var(--green)}.btn.r{background:#fff;color:var(--red);border-color:#E3B4B4}
 .btn.s{padding:4px 10px;font-size:12px}.btn:disabled{opacity:.55;cursor:default}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}.chips span{background:#E6EAEE;color:var(--ink);font-weight:600;font-size:13px;border-radius:999px;padding:3px 10px}.lokr{display:flex;gap:8px;align-items:center;margin-bottom:6px}.lokr input{flex:1;margin:0}
 .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.x{border:0;background:none;color:var(--red);font-size:12px;font-weight:600;padding:2px 0}
 .pill{display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:20px;font-size:12px;font-weight:600;white-space:nowrap;line-height:20px}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
@@ -488,6 +489,14 @@ function mdTim(t){if(!t.tglMulai||!t.tglSelesai||t.tglSelesai<t.tglMulai)return 
     if(d.getDay()===0||(O.libur&&O.libur[k]!==undefined)){md+=2;dobel++}else md++}
   return{md,hari,dobel}}
 function terapkanMD(){S.tim.forEach(t=>{const m=mdTim(t);if(m)t.orang.forEach(o=>{if(!o.mdManual)o.md=m.md})})}
+const malamTim=t=>{if(!t.tglMulai||!t.tglSelesai)return 0;const n=Math.round((new Date(t.tglSelesai+'T00:00')-new Date(t.tglMulai+'T00:00'))/864e5);return n>0?n:0};
+/** Malam hotel otomatis dari tanggal survey, kecuali pengguna mengisi sendiri (malamManual). */
+function terapkanMalam(){S.tim.forEach(t=>{if(kunciTim(t)||t.hotel.malamManual)return;const n=malamTim(t);if(n)t.hotel.malam=n})}
+/** Lokasi aset per tim: daftar di klien (lokasiList), disimpan sebagai satu teks dipisah "; ". */
+const lokList=t=>{if(!t.lokasiList)t.lokasiList=String(t.lokasi||'').split(';').map(x=>x.trim()).filter(String);if(!t.lokasiList.length)t.lokasiList=[''];return t.lokasiList};
+const lokGabung=t=>{t.lokasi=lokList(t).map(x=>x.trim()).filter(String).join('; ')};
+function addLok(t){const tm=S.tim[t];lokList(tm).push('');DIRTY=true;form();const n=document.querySelector(`[data-t="${t}"][data-l="${tm.lokasiList.length-1}"]`);if(n)n.focus()}
+function rmLok(t,l){const tm=S.tim[t];lokList(tm).splice(l,1);lokGabung(tm);DIRTY=true;simpanDraf();form()}
 function blankTim(){return{lokasi:'',jenisAset:'',tglMulai:'',tglSelesai:'',orang:[blankOrang()],hotel:{malam:'',kamar:'',rate:''},transport:[{jenis:'',qty:'',rate:''}]}}
 function blank(){const d=new Date();return{id:'',divisi:O.akses.divisi.length===1?O.akses.divisi[0]:'',jenisJasa:'PENILAIAN',waktuKontrak:O.waktuKontrak,titipan:'',
   penawaranNo:'',penawaranBln:O.bulan[d.getMonth()],penawaranThn:String(d.getFullYear()),feePPN:'TIDAK',feeTA:'YA',pemilikSama:false,penggunaSama:'',tim:[blankTim()]}}
@@ -513,7 +522,7 @@ async function edit(mode){const p=DET.p,b=DET.boleh,tambah=mode==='tambah';
   DET.rincian.forEach(r=>{const t=teams[r.tim]=teams[r.tim]||Object.assign(blankTim(),{lokasi:r.lokasi,orang:[],transport:[],tahap:num(r.tahap)});t.orang.push({nama:r.nama,lkdk:r.lkdk,md:r.md,tata:r.tata||'',cadangan:r.cadangan||'',mdManual:r.mdManual==='YA'})});
   (DET.tim||[]).forEach(r=>{const t=teams[r.tim]=teams[r.tim]||Object.assign(blankTim(),{lokasi:r.lokasi,orang:[],transport:[],tahap:num(r.tahap)});
     if(r.jenis==='HOTEL'){t.hotel={malam:r.qty||'',kamar:r.kamar||'',rate:r.rate||''};Object.assign(t,{jenisAset:r.jenisAset||'',tglMulai:r.tglMulai||'',tglSelesai:r.tglSelesai||''})}else t.transport.push({jenis:r.uraian||'',qty:r.qty||'',rate:r.rate||''})});
-  const tim=Object.keys(teams).sort((a,c)=>a-c).map(k=>{const t=teams[k];if(!t.orang.length)t.orang=[blankOrang()];if(!t.transport.length)t.transport=[{jenis:'',qty:'',rate:''}];return t});
+  const tim=Object.keys(teams).sort((a,c)=>a-c).map(k=>{const t=teams[k];if(!t.orang.length)t.orang=[blankOrang()];if(!t.transport.length)t.transport=[{jenis:'',qty:'',rate:''}];if(t.hotel.malam!==''&&num(t.hotel.malam)!==malamTim(t))t.hotel.malamManual=true;return t});
   S=Object.assign(blank(),p,{titipan:p.titipan||'',feeInput:p.feeInput||p.feeExcl,feePPN:p.feePPN||'TIDAK',feeTA:p.feeTA||'YA',
     penawaranNo:m?m[1]:'',penawaranBln:m?m[2]:blank().penawaranBln,penawaranThn:m?m[3]:blank().penawaranThn,
     _keu:!!b.editKeu,alasanKeu:'',pemilikSama:!!p.customer&&p.pemilik===p.customer,penggunaSama:!p.customer||!p.pengguna?'':p.pengguna===p.customer?'PEMBERI':p.pengguna===p.pemilik?'PEMILIK':'',tim:tim.length?tim:[blankTim()]});
@@ -534,7 +543,7 @@ function kualOf(n){const t=O.tenagaAhli.find(x=>x.nama===n);return t?t.kualifika
 function rate(o){const r=O.tarif[kualOf(o.nama)];return r?(r[o.lkdk]||0):0}
 const kunciTim=t=>S&&S.kunci!=null&&num(t.tahap)<=S.kunci;
 const nOrang=()=>S.tim.reduce((s,t)=>s+t.orang.length,0);
-function form(){terapkanMD();
+function form(){terapkanMD();terapkanMalam();
   const d=!S.id&&!DIRTY?bacaDraf():null;
   let h=`<h1>${S.tambahTim?'Tambah tim '+esc(S.id):S.id?'Ubah '+esc(S.id):S.induk?'Addendum untuk '+esc(S.induk):'Proyek baru'}</h1>
   ${S.kunci!=null?`<div class="note"><span><b>${S.tambahTim?'Tambah tim.':'Tim tambahan.'}</b> Tim yang sudah disetujui terkunci (pembayarannya tetap). Isi tim baru saja. Data penugasan dan fee tidak berubah. ${S.tambahTim?'Setelah disimpan, tim baru diajukan ke manajer.':''}</span></div>`:''}
@@ -564,7 +573,7 @@ function form(){terapkanMD();
   if(STEP===2){h+='<div class="sub" style="margin:0 0 12px">Satu lokasi satu tim. Tambah lokasi bila survey di beberapa tempat.</div>';
     S.tim.forEach((t,ti)=>{if(kunciTim(t)){h+=`<div class="ta" style="background:#F3F5F7"><div class="h"><b>Tim ${ti+1}: ${esc(t.lokasi)}</b><span class="pill st-DISETUJUI">Terkunci</span></div><div style="font-size:13px;margin-top:6px">${t.orang.filter(o=>o.nama).map(o=>esc(o.nama)+' ('+num(o.md)+' MD)').join(', ')}</div></div>`;return}
       h+=`<div class="ta" id="tim${ti}"><div class="h"><b>Tim ${ti+1}</b>${S.tim.filter(x=>!kunciTim(x)).length>1||(S.kunci==null&&S.tim.length>1)?`<button class="x" onclick="rmTim(${ti})">Hapus tim</button>`:''}</div>
-      <label for="lok${ti}">Lokasi aset</label><input id="lok${ti}" data-t="${ti}" data-k="lokasi" value="${esc(t.lokasi)}" placeholder="Jl. Sudirman No. 1, Jakarta Selatan">
+      <label for="lok${ti}">Lokasi aset</label>${lokList(t).map((l,li)=>`<div class="lokr"><input ${li?'':`id="lok${ti}" `}data-t="${ti}" data-l="${li}" data-k="lokasi" value="${esc(l)}" aria-label="Lokasi aset ${li+1} tim ${ti+1}" placeholder="Jl. Sudirman No. 1, Jakarta Selatan">${li?`<button class="x" onclick="rmLok(${ti},${li})" aria-label="Hapus lokasi ${li+1}">×</button>`:''}</div>`).join('')}<button class="x" style="color:var(--blue)" onclick="addLok(${ti})">+ Tambah lokasi</button>
       <div class="row3"><div><label>Jenis aset</label><select data-t="${ti}" data-k="jenisAset" aria-label="Jenis aset tim ${ti+1}"><option value=""></option>${O.jenisAset.map(x=>`<option${x===t.jenisAset?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
       <div><label>Survey mulai</label><input type="date" data-t="${ti}" data-k="tglMulai" value="${esc(t.tglMulai)}" aria-label="Survey mulai tim ${ti+1}"></div><div><label>Survey selesai</label><input type="date" data-t="${ti}" data-k="tglSelesai" value="${esc(t.tglSelesai)}" aria-label="Survey selesai tim ${ti+1}"></div></div>
       ${(m=>m?`<div class="pv">Man-day otomatis <b>${m.md} MD</b>: ${m.hari} hari${m.dobel?', '+m.dobel+' di antaranya Minggu atau hari libur (dihitung 2)':''}. Centang "manual" untuk mengubah per orang.</div>`:'<div style="font-size:12.5px;color:var(--mut);margin-top:8px">Isi tanggal survey agar man-day terhitung otomatis. Minggu dan hari libur dihitung 2.</div>')(mdTim(t))}`;
@@ -572,13 +581,13 @@ function form(){terapkanMD();
         <div class="row"><div><label>Nama</label><select data-t="${ti}" data-o="${oi}" data-k="nama" aria-label="Nama tenaga ahli ${oi+1} tim ${ti+1}"><option></option>${taList().map(x=>`<option${x===o.nama?' selected':''}>${esc(x)}</option>`).join('')}</select></div>
         <div class="row"><div><label>DK / LK</label><select data-t="${ti}" data-o="${oi}" data-k="lkdk" aria-label="Dalam atau luar kota">${['DK','LK'].map(x=>`<option${x===o.lkdk?' selected':''}>${x}</option>`).join('')}</select></div>${mdCell(t,ti,o,oi)}</div></div>
         <div class="row">${rpIn(`data-t="${ti}" data-o="${oi}" data-k="tata"`,'TA &amp; AT',o.tata)}${rpIn(`data-t="${ti}" data-o="${oi}" data-k="cadangan"`,'Dana cadangan',o.cadangan)}</div>
-        <div class="pv" id="pv${ti}_${oi}"></div></div>`});
+        <div class="pv" id="pv${ti}_${oi}"></div>${oi===0?'<div style="font-size:12.5px;color:var(--mut);margin-top:8px">Dana cadangan: cadangan biaya tak terduga di lapangan untuk tenaga ahli ini, ikut ditransfer bersama allowance. Kosongkan bila tidak perlu.</div>':''}</div>`});
       h+=(nOrang()<O.maxTA?`<div class="btns"><button class="btn" onclick="addOrang(${ti})">Tambah tenaga ahli</button></div>`:`<div style="font-size:12.5px;color:var(--mut);margin-top:8px">Sudah ${O.maxTA} tenaga ahli (batas untuk semua tim).</div>`)+'</div>'});
     h+=`<button class="btn" onclick="addTim()">Tambah lokasi / tim</button>`}
   if(STEP===3){h+='<div class="sub" style="margin:0 0 12px">Hotel dan transport dihitung per tim. Kosongkan bila tidak ada.</div>';
     S.tim.forEach((t,ti)=>{if(kunciTim(t)){const ho=num(t.hotel.malam)*num(t.hotel.kamar)*num(t.hotel.rate),tr=t.transport.reduce((x,y)=>x+num(y.qty)*num(y.rate),0);h+=`<div class="ta" style="background:#F3F5F7"><div class="h"><b>Tim ${ti+1}: ${esc(t.lokasi)}</b><span class="pill st-DISETUJUI">Terkunci</span></div><div style="font-size:13px;margin-top:6px">Hotel ${rp(ho)}, transport ${rp(tr)}</div></div>`;return}
-      h+=`<div class="ta"><div class="h"><b>Tim ${ti+1}: ${esc(t.lokasi||'lokasi belum diisi')}</b><span style="font-size:12.5px;color:var(--mut)">${t.orang.filter(o=>o.nama).map(o=>esc(o.nama)).join(', ')}</span></div>
-      <h3>Hotel</h3><div class="row3">${numIn(`data-t="${ti}" data-h="malam" data-k="malam"`,'Malam',t.hotel.malam)}${numIn(`data-t="${ti}" data-h="kamar" data-k="kamar"`,'Kamar',t.hotel.kamar)}${rpIn(`data-t="${ti}" data-h="rate" data-k="rate"`,'Rate per malam',t.hotel.rate)}</div>
+      h+=`<div class="ta"><div class="h"><b>Tim ${ti+1}: ${esc(t.lokasi||'lokasi belum diisi')}</b></div><div class="chips">${t.orang.filter(o=>o.nama).map(o=>`<span>${esc(o.nama)}</span>`).join('')}</div>
+      <h3>Hotel</h3><div class="row3">${numIn(`data-t="${ti}" data-h="malam" data-k="malam"`,'Malam',t.hotel.malam)}${numIn(`data-t="${ti}" data-h="kamar" data-k="kamar"`,'Kamar',t.hotel.kamar)}${rpIn(`data-t="${ti}" data-h="rate" data-k="rate"`,'Rate per malam',t.hotel.rate)}</div>${!t.hotel.malamManual&&malamTim(t)?`<div style="font-size:12.5px;color:var(--mut);margin-top:6px">Malam otomatis dari tanggal survey (${malamTim(t)} malam). Ubah bila perlu.</div>`:''}
       <h3>Transport</h3>`;
       t.transport.forEach((x,xi)=>{h+=`<div class="row3"><div><label>Jenis</label><input data-t="${ti}" data-x="${xi}" data-k="jenis" value="${esc(x.jenis)}" placeholder="Pesawat (dibeli kantor), BBM + tol, sewa mobil"></div>${numIn(`data-t="${ti}" data-x="${xi}" data-k="qty"`,'Qty',x.qty)}${rpIn(`data-t="${ti}" data-x="${xi}" data-k="rate"`,'Rate'+(t.transport.length>1?` <button class="x" onclick="rmTr(${ti},${xi})">Hapus</button>`:''),x.rate)}</div>`});
       h+=`<div class="btns"><button class="btn" onclick="addTr(${ti})">Tambah jenis transport</button></div><div class="pv" id="tv${ti}"></div></div>`})}
@@ -617,19 +626,22 @@ function live(){const f=$('feeinfo');
   if(f){const fi=num(S.feeInput),ex=S.feePPN==='YA'?fi/(1+O.ppn):fi;f.innerHTML=fi?`Fee excl. PPN <b>${rp(ex)}</b>, incl. PPN <b>${rp(ex*(1+O.ppn))}</b>.${S.feeTA==='TIDAK'?' Transport dan akomodasi di-reimburse oleh klien (dicatat di kartu).':''}`:'Isi fee jasa untuk melihat nilai exclude dan include PPN.'}
   S.tim.forEach((t,ti)=>{t.orang.forEach((o,oi)=>{const e=$('pv'+ti+'_'+oi);if(e)e.innerHTML=o.nama?`${esc(kualOf(o.nama))}, rate ${rp(rate(o))}, allowance <b>${rp(rate(o)*num(o.md))}</b>`:'Pilih nama tenaga ahli.'});
     const v=$('tv'+ti);if(v){const ho=num(t.hotel.malam)*num(t.hotel.kamar)*num(t.hotel.rate),tr=t.transport.reduce((s,x)=>s+num(x.qty)*num(x.rate),0);v.innerHTML=`Hotel ${rp(ho)}, transport ${rp(tr)}. <b>Total tim ${rp(ho+tr)}</b>`}})}
-async function preview(){const el=$('sum');if(!el||!S)return;if(!num(S.feeInput)&&!S.tim.some(t=>t.orang.some(o=>o.nama)))return;
+async function preview(){const el=$('sum');if(!el||!S)return;terapkanMalam();if(!num(S.feeInput)&&!S.tim.some(t=>t.orang.some(o=>o.nama)))return;
   let h;try{h=await call('previewHitung',S)}catch(e){return}PV=h;const e=$('sum');if(!e)return;
   const R=(l,v,b)=>`<tr${b?' class="tot"':''}><td>${l}</td><td class="n">${v}</td></tr>`;
   e.style.color='';e.innerHTML=`<table>${R('Allowance',rp(h.allowance))+R('Hotel & transport',rp(h.transport))+R('Anggaran survey',rp(h.anggaran),1)+R('Fee excl. PPN',rp(h.feeExcl))+R('Fee incl. PPN',rp(h.feeIncl))+R('Net fee',rp(h.net))+R('TP marketing',rp(h.tpMarketing))+R('Sign fee',rp(h.signFee))+R('Komisi',rp(h.komisi))+R('Expert fee',rp(h.expertFee))+R('PPN',rp(h.ppn))+R('PPh',rp(h.pph))+R('Total biaya, PPN & PPh',rp(h.totalBiaya)+'<br><small>'+pc(h.totalBiayaPct)+'</small>',1)+R('Porsi perusahaan',rp(h.porsi)+'<br><small>'+pc(h.porsiPct)+'</small>',1)}</table>`;
   const rv=$('review');if(rv){rv.innerHTML=`<h2>Periksa sebelum simpan</h2><table class="kv"><tr><td>No. penawaran</td><td><b>${esc(String(S.penawaranNo).padStart(4,'0')+O.kodePenawaran+S.penawaranBln+'/'+S.penawaranThn)}</b></td></tr><tr><td>Pemberi tugas</td><td>${esc(S.customer)}</td></tr><tr><td>Fee</td><td>${esc(catatanFee({feeInput:S.feeInput,feePPN:S.feePPN,feeTA:S.feeTA}))}</td></tr></table>
-    ${h.biayaTim.map((b,i)=>{const t=S.tim[i]||{orang:[]};return`<h3>Tim ${i+1}: ${esc(b.lokasi)}${t.jenisAset||t.tglMulai?' <span style="font-weight:500;color:var(--mut)">('+esc([t.jenisAset,t.tglMulai?tgl(t.tglMulai)+' s/d '+tgl(t.tglSelesai):''].filter(String).join(', '))+')</span>':''}</h3><table>${t.orang.filter(o=>o.nama).map(o=>`<tr><td>${esc(o.nama)} (${o.lkdk}, ${num(o.md)} MD)</td><td class="n">${rp(rate(o)*num(o.md)+(rate(o)*num(o.md)?num(o.tata)+num(o.cadangan):0))}</td></tr>`).join('')}
-    ${b.hotel?`<tr><td>Hotel ${b.malam} malam × ${b.kamar} kamar</td><td class="n">${rp(b.hotel)}</td></tr>`:''}${b.transport.map(x=>`<tr><td>${esc(x.jenis||'Transport')} ${x.qty} × ${rp(x.rate)}</td><td class="n">${rp(x.total)}</td></tr>`).join('')}</table>`}).join('')}`}}
+    ${h.biayaTim.map((b,i)=>{const t=S.tim[i]||{orang:[]},ppl=t.orang.filter(o=>o.nama),jml=o=>rate(o)*num(o.md)+(rate(o)*num(o.md)?num(o.tata)+num(o.cadangan):0),sub=[t.jenisAset?titleCase(t.jenisAset):'',t.tglMulai?tgl(t.tglMulai)+(t.tglSelesai?' s/d '+tgl(t.tglSelesai):''):''].filter(String).join(' · ');
+    return`<div style="margin-top:18px"><div style="font-weight:700;font-size:14px">Tim ${i+1}: ${esc(b.lokasi)}</div>${sub?`<div style="font-size:12.5px;color:var(--mut)">${esc(sub)}</div>`:''}<table style="margin-top:6px"><tr><th>Nama</th><th>DK/LK</th><th class="n">MD</th><th class="n">Jumlah</th></tr>${ppl.map(o=>`<tr><td>${esc(o.nama)}</td><td>${o.lkdk}</td><td class="n">${num(o.md)}</td><td class="n">${rp(jml(o))}</td></tr>`).join('')}
+    ${b.hotel?`<tr><td colspan="3">Hotel ${b.malam} malam × ${b.kamar} kamar</td><td class="n">${rp(b.hotel)}</td></tr>`:''}${b.transport.map(x=>`<tr><td colspan="3">${esc(x.jenis||'Transport')} ${x.qty} × ${rp(x.rate)}</td><td class="n">${rp(x.total)}</td></tr>`).join('')}
+    <tr><td colspan="3" style="font-weight:600;border-top:1px solid #AEB8C4">Jumlah tim</td><td class="n" style="font-weight:600;border-top:1px solid #AEB8C4">${rp(ppl.reduce((a,o)=>a+jml(o),0)+num(b.total))}</td></tr></table></div>`}).join('')}`}}
 let dT=null;
 function onIn(e){const t=e.target,k=t.dataset.k;if(!k||!S||!t.closest('.fwrap'))return;
   let v=t.type==='checkbox'?t.checked:t.value;
   if(t.classList.contains('rp')){v=String(v).replace(/\D/g,'');const f=ribu(v);if(t.value!==f){t.value=f;try{t.setSelectionRange(f.length,f.length)}catch(x){}}}
   if(t.classList.contains('bad')){t.classList.remove('bad');t.removeAttribute('aria-invalid');const n=(t.closest('.pnw,.rpw')||t).nextElementSibling;if(n&&n.classList.contains('ferr'))n.remove()}
-  if(t.dataset.h!==undefined)S.tim[+t.dataset.t].hotel[t.dataset.h]=v;
+  if(t.dataset.h!==undefined){const hh=S.tim[+t.dataset.t].hotel;hh[t.dataset.h]=v;if(t.dataset.h==='malam')hh.malamManual=String(v).trim()!==''}
+  else if(t.dataset.l!==undefined){const tm=S.tim[+t.dataset.t];lokList(tm)[+t.dataset.l]=v;lokGabung(tm)}
   else if(t.dataset.t!==undefined){const tm=S.tim[+t.dataset.t];
     if(t.dataset.o!==undefined)tm.orang[+t.dataset.o][k]=v;else if(t.dataset.x!==undefined)tm.transport[+t.dataset.x][k]=v;else tm[k]=v}
   else S[k]=v;
@@ -641,7 +653,7 @@ function onIn(e){const t=e.target,k=t.dataset.k;if(!k||!S||!t.closest('.fwrap'))
   if(k==='mdManual'){terapkanMD();const y=scrollY;form();scrollTo(0,y);return}
   live();clearTimeout(pvT);pvT=setTimeout(preview,500)}
 document.addEventListener('input',onIn);document.addEventListener('change',onIn);
-async function save(){if(S._keu&&!String(S.alasanKeu||'').trim()){const t=$('f_alasanKeu');if(t){t.classList.add('bad');t.focus()}msg('Isi alasan perubahan.','err');return}
+async function save(){terapkanMalam();if(S._keu&&!String(S.alasanKeu||'').trim()){const t=$('f_alasanKeu');if(t){t.classList.add('bad');t.focus()}msg('Isi alasan perubahan.','err');return}
   const b=$('sv');b.disabled=true;b.textContent='Menyimpan…';let r;
   try{r=await call('simpanProyek',S)}catch(e){b.disabled=false;b.textContent='Simpan';msg(e.message,'err');return}
   b.disabled=false;b.textContent='Simpan';if(!r.ok){msg(r.errors.join('\n'),'err');return}

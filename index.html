@@ -458,7 +458,7 @@ function tbBuka(){const R=DET.rincian||[],p=DET.p;
       return{no:t,lokasi:(ppl[0]||{}).lokasi||'',ppl:ppl.map(r=>({nama:r.nama,lkdk:r.lkdk||'',rate:num(r.rate),md:'',jml:'',ket:''})),hotel:{malam:'',kamar:'',rate:''},tr:[{jenis:'',qty:'',rate:''}]}})};
   go('tb')}
 function tbView(){if(!TBS){go('daftar');return}
-  let h=`<h1>Biaya tambahan · ${esc(TBS.id)}</h1><div class="note"><span>Kartu tetap disetujui, tanpa persetujuan ulang. Manajer diberi tahu lewat email. Isi hanya yang perlu ditambah, kolom kosong diabaikan.</span></div><div class="fwrap tbw"><div class="card">`;
+  let h=`<h1>Biaya tambahan · ${esc(TBS.id)}</h1><div class="note"><span>Kartu tetap disetujui, tanpa persetujuan ulang. Isi hanya yang perlu ditambah, kolom kosong diabaikan.</span></div><div class="fwrap tbw"><div class="card">`;
   TBS.tim.forEach((t,ti)=>{const A=`data-tt="${ti}"`;
     h+=`<div class="ta"><div class="h"><b>Tim ${esc(t.no)}: ${esc(t.lokasi||'lokasi belum diisi')}</b></div><h3>Tenaga ahli</h3>`;
     t.ppl.forEach((o,pi)=>{h+=`<div class="orang"><div class="h"><span><b>${esc(o.nama)}</b> <span style="font-size:12.5px;color:var(--mut)">${esc(o.lkdk)}${o.rate>0?', rate '+rp(o.rate):', rate belum ada'}</span></span></div>

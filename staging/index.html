@@ -455,7 +455,7 @@ function bukaTb(){const R=DET.rincian||[],tl=tims(R,[]),lok=t=>(R.find(r=>String
   $('tbBox').innerHTML=`<h2>Biaya tambahan</h2><p style="color:var(--ink2);font-size:13px;margin:4px 0 0">Kartu tetap disetujui dan tidak perlu persetujuan manajer. Manajer divisi diberi tahu lewat email.</p>
   <label>Jenis</label><div class="seg" role="radiogroup"><label><input type="radio" name="tbJ" value="ORANG" checked>Untuk satu orang</label><label><input type="radio" name="tbJ" value="TIM">Biaya tim</label></div>
   <label for="tbTim">Tim</label><select id="tbTim">${tl.map(t=>`<option value="${esc(t)}">Tim ${esc(t)}: ${esc(lok(t))}</option>`).join('')}</select>
-  <div id="tbOrg"><label for="tbNama">Tenaga ahli</label><select id="tbNama"></select>
+  <div id="tbOrg"><label>Tenaga ahli <span style="font-weight:400;color:var(--ink2)">(boleh lebih dari satu)</span></label><label class="chk" style="font-weight:600;margin:4px 0"><input type="checkbox" id="tbAll" checked>Pilih semua</label><div id="tbNama" style="display:grid;gap:4px;max-height:180px;overflow:auto"></div>
   <div class="seg" role="radiogroup" style="margin-top:8px"><label><input type="radio" name="tbM" value="MD" checked>Tambahan man-day</label><label><input type="radio" name="tbM" value="LAIN">Jumlah lain</label></div></div>
   <label for="tbUr">Uraian</label><input id="tbUr" autocomplete="off" placeholder="mis. Tambahan 2 hari, BBM + tol, hotel tambahan">
   <div id="tbF1">${rpIn('id="tbJml"','Jumlah','')}</div><div id="tbF3"><label for="tbMd">Tambahan MD</label><input id="tbMd" type="number" min="0.5" step="0.5" inputmode="decimal" style="max-width:140px"><div class="pv" id="tbMdInfo"></div></div><div id="tbF2" class="row" style="display:none">${numIn('id="tbQty"','Qty','')}${rpIn('id="tbRate"','Rate','')}</div>
@@ -465,19 +465,22 @@ function bukaTb(){const R=DET.rincian||[],tl=tims(R,[]),lok=t=>(R.find(r=>String
   <div class="btns" style="justify-content:flex-end;margin-top:16px"><button class="btn" onclick="tutupTb()">Batal</button><button class="btn b" id="tbOk" onclick="kirimTb()">Simpan biaya tambahan</button></div>`;
   const o=$('tbOvl'),B=$('tbBox'),jenis=()=>B.querySelector('[name=tbJ]:checked').value,
     seg=()=>{const t=$('tbTim').value,ppl=R.filter(r=>String(r.tim)===t),ur=$('tbUr').value,j=jenis();
-      const cur=$('tbNama').value;$('tbNama').innerHTML=ppl.map(r=>`<option>${esc(r.nama)}</option>`).join('');if(cur)$('tbNama').value=cur;
-      const mdM=j==='ORANG'&&B.querySelector('[name=tbM]:checked').value==='MD',org=ppl.find(r=>r.nama===$('tbNama').value)||{},rt=num(org.rate),md=parseFloat($('tbMd').value)||0;
+      const NM=$('tbNama');if(NM.dataset.tim!==t){NM.dataset.tim=t;NM.innerHTML=ppl.map(r=>`<label class="chk"><input type="checkbox" class="tbC" value="${esc(r.nama)}" checked>${esc(r.nama)} <span style="color:var(--ink2)">(${esc(r.lkdk||'')}${num(r.rate)>0?', '+rp(num(r.rate)):', rate belum ada'})</span></label>`).join('')}
+      const cks=[...NM.querySelectorAll('.tbC')],pil=cks.filter(c=>c.checked).map(c=>ppl.find(r=>r.nama===c.value)).filter(Boolean);$('tbAll').checked=cks.length>0&&pil.length===cks.length;
+      const mdM=j==='ORANG'&&B.querySelector('[name=tbM]:checked').value==='MD',md=parseFloat($('tbMd').value)||0,nol=pil.filter(r=>!(num(r.rate)>0));
       $('tbOrg').style.display=j==='ORANG'?'':'none';$('tbF1').style.display=j==='ORANG'&&!mdM?'':'none';$('tbF3').style.display=mdM?'':'none';
-      if(mdM){$('tbMdInfo').textContent=rt>0?(md>0?md+' MD × '+rp(rt)+' = '+rp(Math.round(md*rt)):'Rate '+org.nama+': '+rp(rt)+' per MD ('+(org.lkdk||'')+')'):'Rate tenaga ahli ini belum ada. Pakai "Jumlah lain".'}
+      if(mdM){$('tbMdInfo').style.display=!pil.length||nol.length||!(md>0)?'':'none';$('tbMdInfo').textContent=!pil.length?'Pilih minimal satu tenaga ahli.':nol.length?'Rate '+nol.map(r=>r.nama).join(', ')+' belum ada. Pakai "Jumlah lain" atau hilangkan centang.':md>0?'':'Isi tambahan MD (kelipatan 0,5). Tiap orang memakai rate sendiri.'}
       if(!$('tbUr').dataset.edit)$('tbUr').value=mdM&&md>0?'Tambahan '+md+' MD':'';$('tbF2').style.display=j==='TIM'?'':'none';
       const pn=penerima(ppl,[{jenis:'TRANSPORT',uraian:ur,total:1}]),ke=Object.keys(pn)[0];
-      $('tbPen').style.display=j==='TIM'?'':'none';$('tbPen').textContent=j==='TIM'?(ke?'Ditransfer ke '+ke+' (BBM & tol ke driver, lainnya ke orang pertama tim).':pesawat({jenis:'TRANSPORT',uraian:ur})?'Tiket pesawat dibeli perusahaan, tidak ditransfer ke tenaga ahli.':''):''};
-  B.oninput=e=>{const t=e.target;if(t.id==='tbUr')t.dataset.edit=t.value?'1':'';if(t.classList.contains('rp')){const f=ribu(t.value);if(t.value!==f)t.value=f}seg()};B.onchange=seg;seg();
+      const jm=num(String($('tbJml').value).replace(/\D/g,'')),ln=pil.map(r=>mdM?[r.nama,md>0&&num(r.rate)>0?Math.round(md*num(r.rate)):0,md+' MD × '+rp(num(r.rate))]:[r.nama,jm,'']),tot=ln.reduce((s,x)=>s+x[1],0);
+      if(j==='ORANG'){$('tbPen').style.display=pil.length&&tot>0?'':'none';$('tbPen').innerHTML=ln.map(x=>esc(x[0])+' '+(x[2]?esc(x[2])+' = ':'')+rp(x[1])).join('<br>')+'<br><b>Total '+pil.length+' orang '+rp(tot)+'</b>'}
+      else{$('tbPen').style.display='';$('tbPen').textContent=(ke?'Ditransfer ke '+ke+' (BBM & tol ke driver, lainnya ke orang pertama tim).':pesawat({jenis:'TRANSPORT',uraian:ur})?'Tiket pesawat dibeli perusahaan, tidak ditransfer ke tenaga ahli.':'')}};
+  B.oninput=e=>{const t=e.target;if(t.id==='tbAll')return;if(t.id==='tbUr')t.dataset.edit=t.value?'1':'';if(t.classList.contains('rp')){const f=ribu(t.value);if(t.value!==f)t.value=f}seg()};B.onchange=e=>{if(e.target.id==='tbAll')$('tbNama').querySelectorAll('.tbC').forEach(c=>c.checked=e.target.checked);seg()};seg();
   o.style.display='flex';o.onclick=e=>{if(e.target===o)tutupTb()};$('tbUr').focus()}
 function tutupTb(){$('tbOvl').style.display='none'}
 async function kirimTb(){const B=$('tbBox'),j=B.querySelector('[name=tbJ]:checked').value,d=s=>String($(s).value).replace(/\D/g,''),er=$('tbErr');er.textContent='';
   const it={jenis:j,tim:$('tbTim').value,uraian:$('tbUr').value,alasan:$('tbAl').value};
-  if(j==='ORANG'){it.nama=$('tbNama').value;if(B.querySelector('[name=tbM]:checked').value==='MD')it.md=parseFloat($('tbMd').value)||0;else it.jumlah=num(d('tbJml'))}else{it.qty=num($('tbQty').value);it.rate=num(d('tbRate'))}
+  if(j==='ORANG'){it.nama=[...$('tbNama').querySelectorAll('.tbC:checked')].map(c=>c.value);if(!it.nama.length){er.textContent='Pilih minimal satu tenaga ahli.';return}if(B.querySelector('[name=tbM]:checked').value==='MD')it.md=parseFloat($('tbMd').value)||0;else it.jumlah=num(d('tbJml'))}else{it.qty=num($('tbQty').value);it.rate=num(d('tbRate'))}
   $('tbOk').disabled=true;let r;
   try{r=await call('tambahBiaya',DET.p.id,it)}catch(e){er.textContent=e.message;$('tbOk').disabled=false;return}
   $('tbOk').disabled=false;if(!r.ok){er.textContent=r.error;return}

@@ -425,9 +425,9 @@ function det(){const p=DET.p,b=DET.boleh,R=DET.rincian,T=DET.tim||[],teams=tims(
       const xs=X.filter(x=>String(x.tim)===t),sumP=ppl.reduce((s,r)=>s+num(r.jumlah),0),sumC=c.reduce((s,r)=>s+num(r.total),0)+xs.reduce((s,x)=>s+num(x.total),0);
       const pn=penerima(ppl,c);
       h+=`<div class="teamh"><h3>Tim ${esc(t)}: ${esc(lok)}</h3>${tagTahap(ppl,c)}</div>${Object.keys(pn).map(n=>`<div style="font-size:12.5px;color:var(--ink2)">Ditransfer ke ${esc(n)}: ${ketBiaya(pn[n])}</div>`).join('')}${info?`<div style="font-size:12.5px;color:var(--mut)">${esc(info)}</div>`:''}<div class="scroll"><table><tr><th>Tenaga ahli</th><th>DK/LK</th><th class="n">MD</th><th class="n">Rate</th><th class="n">Allowance</th><th class="n">TA &amp; AT</th><th class="n">Cadangan</th><th class="n">Jumlah</th></tr>
-      ${ppl.map(r=>`<tr><td>${esc(r.nama)}<div style="font-size:11.5px;color:var(--mut)">${esc(r.kualifikasi)}</div></td><td>${esc(r.lkdk)}</td><td class="n">${esc(r.md)}</td><td class="n">${rp(r.rate)}</td><td class="n">${rp(r.allowance)}</td><td class="n">${rp(r.tata)}</td><td class="n">${rp(r.cadangan)}</td><td class="n">${rp(r.jumlah)}</td></tr>`).join('')}
+      ${ppl.map(r=>`<tr><td>${esc(r.nama)}<div style="font-size:11.5px;color:var(--mut)">${esc(r.kualifikasi)}</div>${(()=>{const m=xs.filter(x=>x.jenis==='ORANG'&&x.satuan==='MD'&&x.nama===r.nama).reduce((q,x)=>q+num(x.qty),0);return m?`<div style="font-size:11.5px;color:var(--mut)">(+${m} MD tambahan)</div>`:''})()}</td><td>${esc(r.lkdk)}</td><td class="n">${esc(r.md)}</td><td class="n">${rp(r.rate)}</td><td class="n">${rp(r.allowance)}</td><td class="n">${rp(r.tata)}</td><td class="n">${rp(r.cadangan)}</td><td class="n">${rp(r.jumlah)}</td></tr>`).join('')}
       ${c.map(r=>`<tr><td colspan="7">${r.jenis==='HOTEL'?'Hotel '+num(r.qty)+' malam × '+num(r.kamar)+' kamar × '+rp(r.rate):'Transport: '+esc(r.uraian||'-')+', '+num(r.qty)+' × '+rp(r.rate)+(pesawat(r)?' (dibeli perusahaan)':'')}</td><td class="n">${rp(r.total)}</td></tr>`).join('')}
-      ${xs.map(x=>`<tr><td colspan="7"><b>Tambahan:</b> ${esc(x.uraian)}${x.jenis==='ORANG'?' → '+esc(x.nama):', '+num(x.qty)+' × '+rp(x.rate)+(x.pesawat?' (dibeli perusahaan)':'')}<div style="font-size:11.5px;color:var(--mut)">${esc(x.alasan)} · ${esc(x.dibuatOleh)}, ${tgl(x.waktu)}${b.tambah&&x.bayar!=='DIBAYAR'?` · <button class="x" onclick="hapusTb(${num(x.no)})">Hapus</button>`:x.bayar==='DIBAYAR'?' · sudah dibayar':''}</div></td><td class="n">${rp(x.total)}</td></tr>`).join('')}
+      ${xs.map(x=>`<tr><td colspan="7"><b>Tambahan:</b> ${esc(x.uraian)}${x.jenis==='ORANG'?' → '+esc(x.nama)+(x.satuan==='MD'?' ('+num(x.qty)+' MD × '+rp(x.rate)+')':''):', '+num(x.qty)+' × '+rp(x.rate)+(x.pesawat?' (dibeli perusahaan)':'')}<div style="font-size:11.5px;color:var(--mut)">${esc(x.alasan)} · ${esc(x.dibuatOleh)}, ${tgl(x.waktu)}${b.tambah&&x.bayar!=='DIBAYAR'?` · <button class="x" onclick="hapusTb(${num(x.no)})">Hapus</button>`:x.bayar==='DIBAYAR'?' · sudah dibayar':''}</div></td><td class="n">${rp(x.total)}</td></tr>`).join('')}
       <tr class="tot"><td colspan="7">Jumlah tim ${esc(t)}</td><td class="n">${rp(sumP+sumC)}</td></tr></table></div>`});
     h+=`<table style="margin-top:14px"><tr class="tot"><td>Total anggaran survey</td><td class="n">${rp(p.anggaran)}</td></tr></table>`}
   if(DTAB==='bayar'){
@@ -447,7 +447,7 @@ function det(){const p=DET.p,b=DET.boleh,R=DET.rincian,T=DET.tim||[],teams=tims(
         h+=`<div class="teamh"><h3>Tim ${esc(t)}: ${esc(lok)}</h3>${tunggu?tagTahap(ppl,c):lunas(!lt)}</div><div class="scroll"><table><tr><th>Dibayar ke</th><th class="n">Jumlah transfer</th><th>Status</th></tr>
         ${ppl.map(r=>{const x=pn[r.nama],tot=num(r.jumlah)+(x?x.v:0);
           return`<tr><td><b>${esc(r.nama)}</b><div style="font-size:12px;color:var(--mut)">allowance ${rp(r.jumlah)} (${esc(r.md)} MD)${x?' + '+ketBiaya(x):''}</div></td><td class="n"><b>${rp(tot)}</b></td><td>${tunggu?'<span style="font-size:12px;color:var(--mut)">Menunggu persetujuan</span>':bayarCell('ORANG',r.no,r,bt)}</td></tr>`}).join('')}
-        ${sisaTim>0?`<tr><td>Hotel &amp; transport tim (tanpa penerima)</td><td class="n">${rp(sisaTim)}</td><td>${bayarCell('TIM',+t,c[0],b)}</td></tr>`:''}${xs.map(y=>`<tr><td><b>Tambahan:</b> ${esc(y.uraian)} → ${esc(y.pesawat?'perusahaan':y.ke)}<div style="font-size:12px;color:var(--mut)">${esc(y.alasan)}</div></td><td class="n">${rp(y.total)}</td><td>${y.pesawat?'<span style="font-size:12px;color:var(--mut)">Dibeli perusahaan</span>':tunggu?'<span style="font-size:12px;color:var(--mut)">Menunggu persetujuan</span>':bayarCell('TAMBAHAN',y.no,y,bt)}</td></tr>`).join('')}${sumP?`<tr><td>Tiket pesawat<div style="font-size:12px;color:var(--mut)">dibeli perusahaan, tidak ditransfer</div></td><td class="n">${rp(sumP)}</td><td><span style="font-size:12px;color:var(--mut)">Dibeli perusahaan</span></td></tr>`:''}</table></div>`})}}
+        ${sisaTim>0?`<tr><td>Hotel &amp; transport tim (tanpa penerima)</td><td class="n">${rp(sisaTim)}</td><td>${bayarCell('TIM',+t,c[0],b)}</td></tr>`:''}${xs.map(y=>`<tr><td><b>Tambahan:</b> ${esc(y.uraian)}${y.satuan==='MD'?' ('+num(y.qty)+' MD × '+rp(y.rate)+')':''} → ${esc(y.pesawat?'perusahaan':y.ke)}<div style="font-size:12px;color:var(--mut)">${esc(y.alasan)}</div></td><td class="n">${rp(y.total)}</td><td>${y.pesawat?'<span style="font-size:12px;color:var(--mut)">Dibeli perusahaan</span>':tunggu?'<span style="font-size:12px;color:var(--mut)">Menunggu persetujuan</span>':bayarCell('TAMBAHAN',y.no,y,bt)}</td></tr>`).join('')}${sumP?`<tr><td>Tiket pesawat<div style="font-size:12px;color:var(--mut)">dibeli perusahaan, tidak ditransfer</div></td><td class="n">${rp(sumP)}</td><td><span style="font-size:12px;color:var(--mut)">Dibeli perusahaan</span></td></tr>`:''}</table></div>`})}}
   $('dp').innerHTML=h+'</div></section>'}
 function msg(t,c){const m=$('msg');if(m){m.className='msg '+(c||'');m.textContent=t}else toast(t,c==='err')}
 /** Biaya tambahan untuk kartu yang sudah disetujui (tanpa persetujuan ulang). */
@@ -455,9 +455,10 @@ function bukaTb(){const R=DET.rincian||[],tl=tims(R,[]),lok=t=>(R.find(r=>String
   $('tbBox').innerHTML=`<h2>Biaya tambahan</h2><p style="color:var(--ink2);font-size:13px;margin:4px 0 0">Kartu tetap disetujui dan tidak perlu persetujuan manajer. Manajer divisi diberi tahu lewat email.</p>
   <label>Jenis</label><div class="seg" role="radiogroup"><label><input type="radio" name="tbJ" value="ORANG" checked>Untuk satu orang</label><label><input type="radio" name="tbJ" value="TIM">Biaya tim</label></div>
   <label for="tbTim">Tim</label><select id="tbTim">${tl.map(t=>`<option value="${esc(t)}">Tim ${esc(t)}: ${esc(lok(t))}</option>`).join('')}</select>
-  <div id="tbOrg"><label for="tbNama">Tenaga ahli</label><select id="tbNama"></select></div>
+  <div id="tbOrg"><label for="tbNama">Tenaga ahli</label><select id="tbNama"></select>
+  <div class="seg" role="radiogroup" style="margin-top:8px"><label><input type="radio" name="tbM" value="MD" checked>Tambahan man-day</label><label><input type="radio" name="tbM" value="LAIN">Jumlah lain</label></div></div>
   <label for="tbUr">Uraian</label><input id="tbUr" autocomplete="off" placeholder="mis. Tambahan 2 hari, BBM + tol, hotel tambahan">
-  <div id="tbF1">${rpIn('id="tbJml"','Jumlah','')}</div><div id="tbF2" class="row" style="display:none">${numIn('id="tbQty"','Qty','')}${rpIn('id="tbRate"','Rate','')}</div>
+  <div id="tbF1">${rpIn('id="tbJml"','Jumlah','')}</div><div id="tbF3"><label for="tbMd">Tambahan MD</label><input id="tbMd" type="number" min="0.5" step="0.5" inputmode="decimal" style="max-width:140px"><div class="pv" id="tbMdInfo"></div></div><div id="tbF2" class="row" style="display:none">${numIn('id="tbQty"','Qty','')}${rpIn('id="tbRate"','Rate','')}</div>
   <div class="pv" id="tbPen"></div>
   <label for="tbAl">Alasan (wajib)</label><textarea id="tbAl" rows="2" placeholder="mis. Survey diperpanjang atas permintaan klien"></textarea>
   <div class="ferr" id="tbErr" role="alert"></div>
@@ -465,15 +466,18 @@ function bukaTb(){const R=DET.rincian||[],tl=tims(R,[]),lok=t=>(R.find(r=>String
   const o=$('tbOvl'),B=$('tbBox'),jenis=()=>B.querySelector('[name=tbJ]:checked').value,
     seg=()=>{const t=$('tbTim').value,ppl=R.filter(r=>String(r.tim)===t),ur=$('tbUr').value,j=jenis();
       const cur=$('tbNama').value;$('tbNama').innerHTML=ppl.map(r=>`<option>${esc(r.nama)}</option>`).join('');if(cur)$('tbNama').value=cur;
-      $('tbOrg').style.display=j==='ORANG'?'':'none';$('tbF1').style.display=j==='ORANG'?'':'none';$('tbF2').style.display=j==='TIM'?'':'none';
+      const mdM=j==='ORANG'&&B.querySelector('[name=tbM]:checked').value==='MD',org=ppl.find(r=>r.nama===$('tbNama').value)||{},rt=num(org.rate),md=parseFloat($('tbMd').value)||0;
+      $('tbOrg').style.display=j==='ORANG'?'':'none';$('tbF1').style.display=j==='ORANG'&&!mdM?'':'none';$('tbF3').style.display=mdM?'':'none';
+      if(mdM){$('tbMdInfo').textContent=rt>0?(md>0?md+' MD × '+rp(rt)+' = '+rp(Math.round(md*rt)):'Rate '+org.nama+': '+rp(rt)+' per MD ('+(org.lkdk||'')+')'):'Rate tenaga ahli ini belum ada. Pakai "Jumlah lain".'}
+      if(!$('tbUr').dataset.edit)$('tbUr').value=mdM&&md>0?'Tambahan '+md+' MD':'';$('tbF2').style.display=j==='TIM'?'':'none';
       const pn=penerima(ppl,[{jenis:'TRANSPORT',uraian:ur,total:1}]),ke=Object.keys(pn)[0];
       $('tbPen').style.display=j==='TIM'?'':'none';$('tbPen').textContent=j==='TIM'?(ke?'Ditransfer ke '+ke+' (BBM & tol ke driver, lainnya ke orang pertama tim).':pesawat({jenis:'TRANSPORT',uraian:ur})?'Tiket pesawat dibeli perusahaan, tidak ditransfer ke tenaga ahli.':''):''};
-  B.oninput=e=>{const t=e.target;if(t.classList.contains('rp')){const f=ribu(t.value);if(t.value!==f)t.value=f}seg()};B.onchange=seg;seg();
+  B.oninput=e=>{const t=e.target;if(t.id==='tbUr')t.dataset.edit=t.value?'1':'';if(t.classList.contains('rp')){const f=ribu(t.value);if(t.value!==f)t.value=f}seg()};B.onchange=seg;seg();
   o.style.display='flex';o.onclick=e=>{if(e.target===o)tutupTb()};$('tbUr').focus()}
 function tutupTb(){$('tbOvl').style.display='none'}
 async function kirimTb(){const B=$('tbBox'),j=B.querySelector('[name=tbJ]:checked').value,d=s=>String($(s).value).replace(/\D/g,''),er=$('tbErr');er.textContent='';
   const it={jenis:j,tim:$('tbTim').value,uraian:$('tbUr').value,alasan:$('tbAl').value};
-  if(j==='ORANG'){it.nama=$('tbNama').value;it.jumlah=num(d('tbJml'))}else{it.qty=num($('tbQty').value);it.rate=num(d('tbRate'))}
+  if(j==='ORANG'){it.nama=$('tbNama').value;if(B.querySelector('[name=tbM]:checked').value==='MD')it.md=parseFloat($('tbMd').value)||0;else it.jumlah=num(d('tbJml'))}else{it.qty=num($('tbQty').value);it.rate=num(d('tbRate'))}
   $('tbOk').disabled=true;let r;
   try{r=await call('tambahBiaya',DET.p.id,it)}catch(e){er.textContent=e.message;$('tbOk').disabled=false;return}
   $('tbOk').disabled=false;if(!r.ok){er.textContent=r.error;return}

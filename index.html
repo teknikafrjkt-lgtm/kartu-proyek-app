@@ -455,7 +455,7 @@ function msg(t,c){const m=$('msg');if(m){m.className='msg '+(c||'');m.textConten
 function tbBuka(){const R=DET.rincian||[],p=DET.p;
   TBS={id:p.id,dirty:false,alasan:'',base:{anggaran:num(p.anggaran),porsi:num(p.porsi)},
     tim:tims(R,[]).map(t=>{const ppl=R.filter(r=>String(r.tim)===t&&r.nama);
-      return{no:t,lokasi:(ppl[0]||{}).lokasi||'',ppl:ppl.map(r=>({nama:r.nama,lkdk:r.lkdk||'',rate:num(r.rate),md:'',jml:'',ket:''})),hotel:{malam:'',kamar:'',rate:''},tr:[{jenis:'',qty:'',rate:''}]}})};
+      return{no:t,lokasi:(ppl[0]||{}).lokasi||'',ppl:ppl.map(r=>({nama:r.nama,lkdk:r.lkdk||'',rate:num(r.rate),md:'',jml:'',ket:''})),hotel:{malam:'',kamar:'',rate:''},tr:[{jenis:'',qty:'',rate:''}],baru:[]}})};
   go('tb')}
 function tbView(){if(!TBS){go('daftar');return}
   let h=`<h1>Biaya tambahan · ${esc(TBS.id)}</h1><div class="note"><span>Kartu tetap disetujui, tanpa persetujuan ulang. Isi hanya yang perlu ditambah, kolom kosong diabaikan.</span></div><div class="fwrap tbw"><div class="card">`;
@@ -465,6 +465,12 @@ function tbView(){if(!TBS){go('daftar');return}
       <div class="row3"><div><label>Tambahan MD</label><input type="number" min="0" step="0.5" inputmode="decimal" ${A} data-p="${pi}" data-f="md" value="${esc(o.md)}" aria-label="Tambahan MD ${esc(o.nama)}"><div id="tm${ti}_${pi}" style="font-size:12.5px;color:var(--mut);margin-top:4px"></div></div>
       ${rpIn(`${A} data-p="${pi}" data-f="jml" aria-label="Jumlah lain ${esc(o.nama)}"`,'Jumlah lain (Rp)',o.jml)}
       <div><label>Keterangan</label><input ${A} data-p="${pi}" data-f="ket" value="${esc(o.ket)}" maxlength="80" placeholder="mis. Lembur" aria-label="Keterangan ${esc(o.nama)}"></div></div></div>`});
+    t.baru.forEach((b,bi)=>{const opts=tbNamaBaru(t,bi);
+      h+=`<div class="orang"><div class="h"><span><b>Personel baru</b> <span style="font-size:12.5px;color:var(--mut)">${esc(tbLk(t))}</span></span><button class="x" onclick="tbRmBaru(${ti},${bi})">Hapus</button></div>
+      <div class="row3"><div><label>Nama</label><select ${A} data-b="${bi}" data-f="nama" aria-label="Nama personel baru tim ${esc(t.no)}"><option value="">Pilih tenaga ahli…</option>${opts.map(n=>`<option${n===b.nama?' selected':''}>${esc(n)}</option>`).join('')}</select></div>
+      <div><label>Tambahan MD</label><input type="number" min="0" step="0.5" inputmode="decimal" ${A} data-b="${bi}" data-f="md" value="${esc(b.md)}" aria-label="MD personel baru"><div id="tb${ti}_${bi}" style="font-size:12.5px;color:var(--mut);margin-top:4px"></div></div>
+      ${rpIn(`${A} data-b="${bi}" data-f="jml" aria-label="Jumlah lain personel baru"`,'Jumlah lain (Rp)',b.jml)}</div></div>`});
+    h+=`<div class="btns"><button class="btn" onclick="tbAddBaru(${ti})">+ Tambah personel</button></div>`;
     h+=`<h3>Hotel tambahan</h3><div class="row3">${numIn(`${A} data-h="malam" aria-label="Malam tim ${esc(t.no)}"`,'Malam',t.hotel.malam)}${numIn(`${A} data-h="kamar" placeholder="1" aria-label="Kamar tim ${esc(t.no)}"`,'Kamar',t.hotel.kamar)}${rpIn(`${A} data-h="rate" aria-label="Rate per malam tim ${esc(t.no)}"`,'Rate per malam',t.hotel.rate)}</div>
       <h3>Transport tambahan</h3>`;
     t.tr.forEach((x,xi)=>{h+=`<div class="row3"><div><label>Jenis</label><input ${A} data-x="${xi}" data-f="jenis" value="${esc(x.jenis)}" placeholder="Pesawat (dibeli kantor), BBM + tol, sewa mobil"></div>${numIn(`${A} data-x="${xi}" data-f="qty"`,'Qty',x.qty)}${rpIn(`${A} data-x="${xi}" data-f="rate"`,'Rate'+(t.tr.length>1?` <button class="x" onclick="tbRmTr(${ti},${xi})">Hapus</button>`:''),x.rate)}</div>`});
@@ -481,6 +487,14 @@ function tbHitung(){const items=[],errs=[],per=[];
         else if(!(o.rate>0))errs.push({sel:`${P}[data-f="md"]`,m:'Rate belum ada. Pakai "Jumlah lain".'});
         else add({jenis:'ORANG',nama:o.nama,md:md},Math.round(md*o.rate))}
       if(jm>0)add({jenis:'ORANG',nama:o.nama,jumlah:jm,uraian:String(o.ket).trim()||'Biaya tambahan'},jm)});
+    T.baru.forEach((b,bi)=>{const P=`${A}[data-b="${bi}"]`,mdT=String(b.md).trim(),md=parseFloat(mdT.replace(',','.')),jm=num(b.jml),rt=tbRate(T,b.nama);
+      if(!b.nama&&mdT===''&&!jm)return;
+      if(!b.nama){errs.push({sel:`${P}[data-f="nama"]`,m:'Pilih tenaga ahli.'});return}
+      if(mdT!==''&&md!==0){if(!(md>0)||Math.round(md*2)!==md*2)errs.push({sel:`${P}[data-f="md"]`,m:'Kelipatan 0,5 (mis. 1 atau 1,5).'});
+        else if(!(rt>0))errs.push({sel:`${P}[data-f="md"]`,m:'Rate belum ada. Pakai "Jumlah lain".'});
+        else add({jenis:'ORANG',baru:true,nama:b.nama,md:md},Math.round(md*rt))}
+      else if(jm>0)add({jenis:'ORANG',baru:true,nama:b.nama,jumlah:jm},jm);
+      else errs.push({sel:`${P}[data-f="md"]`,m:'Isi MD atau jumlah.'})});
     const h=T.hotel,mal=num(h.malam),kam=String(h.kamar).trim()===''?1:num(h.kamar),hr=num(h.rate);
     if(mal>0||hr>0||(String(h.kamar).trim()!==''&&kam>0&&(mal>0||hr>0))){
       if(!(mal>0))errs.push({sel:`${A}[data-h="malam"]`,m:'Isi malam.'});if(!(kam>0))errs.push({sel:`${A}[data-h="kamar"]`,m:'Isi kamar.'});if(!(hr>0))errs.push({sel:`${A}[data-h="rate"]`,m:'Isi rate per malam.'});
@@ -492,6 +506,7 @@ function tbHitung(){const items=[],errs=[],per=[];
   return{items:items,errs:errs,per:per,tot:per.reduce((s,x)=>s+x.sub,0)}}
 function tbLive(){if(!TBS)return;const H=tbHitung();
   TBS.tim.forEach((T,ti)=>{T.ppl.forEach((o,pi)=>{const e=$('tm'+ti+'_'+pi),md=parseFloat(String(o.md).replace(',','.'))||0;if(e)e.textContent=md>0&&Math.round(md*2)===md*2&&o.rate>0?md+' MD × '+rp(o.rate)+' = '+rp(md*o.rate):''});
+    T.baru.forEach((b,bi)=>{const e=$('tb'+ti+'_'+bi),md=parseFloat(String(b.md).replace(',','.'))||0,rt=tbRate(T,b.nama);if(e)e.textContent=!b.nama?'':rt>0?(md>0&&Math.round(md*2)===md*2?md+' MD × '+rp(rt)+' = '+rp(md*rt):'Rate '+rp(rt)+' per MD'):'Rate belum ada'});
     const e=$('ts'+ti);if(e)e.innerHTML=H.per[ti].n?`${H.per[ti].n} baris. <b>Total tim ${rp(H.per[ti].sub)}</b>`:'Belum ada biaya tambahan untuk tim ini.'});
   const R=(l,v,b)=>`<tr${b?' class="tot"':''}><td>${l}</td><td class="n">${v}</td></tr>`;
   $('tbSum').innerHTML=`<table>${R('Biaya tambahan',rp(H.tot),1)+R('Jumlah baris',H.items.length)+R('Anggaran survey sekarang',rp(TBS.base.anggaran))+R('Anggaran survey baru',rp(TBS.base.anggaran+H.tot),1)+R('Porsi perusahaan sekarang',rp(TBS.base.porsi))+R('Porsi perusahaan baru',rp(TBS.base.porsi-H.tot),1)}</table>`}
@@ -501,11 +516,18 @@ function tbIn(e){const t=e.target;if(!TBS||!t.closest('.tbw'))return;
   const v=t.classList.contains('rp')?String(t.value).replace(/\D/g,''):t.value,T=TBS.tim[+t.dataset.tt];
   if(t.id==='tbAl')TBS.alasan=v;
   else if(T&&t.dataset.p!==undefined)T.ppl[+t.dataset.p][t.dataset.f]=v;
+  else if(T&&t.dataset.b!==undefined)T.baru[+t.dataset.b][t.dataset.f]=v;
   else if(T&&t.dataset.h!==undefined)T.hotel[t.dataset.h]=v;
   else if(T&&t.dataset.x!==undefined)T.tr[+t.dataset.x][t.dataset.f]=v;
   else return;
   TBS.dirty=true;tbLive()}
 document.addEventListener('input',tbIn);document.addEventListener('change',tbIn);
+function tbLk(T){const o=T.ppl[0];return o&&o.lkdk==='LK'?'LK':'DK'}
+function tbRate(T,nama){const r=O.tarif[kualOf(nama)];return r?(r[tbLk(T)]||0):0}
+function tbNamaBaru(T,bi){const pakai=T.ppl.map(o=>o.nama).concat(T.baru.filter((b,i)=>i!==bi).map(b=>b.nama)),dv=DET.p.divisi;
+  return O.tenagaAhli.filter(t=>(!t.divisi||!dv||t.divisi===dv)&&pakai.indexOf(t.nama)<0).map(t=>t.nama)}
+function tbAddBaru(t){TBS.tim[t].baru.push({nama:'',md:'',jml:''});TBS.dirty=true;const y=scrollY;tbView();scrollTo(0,y)}
+function tbRmBaru(t,x){TBS.tim[t].baru.splice(x,1);TBS.dirty=true;const y=scrollY;tbView();scrollTo(0,y)}
 function tbAddTr(t){TBS.tim[t].tr.push({jenis:'',qty:'',rate:''});TBS.dirty=true;const y=scrollY;tbView();scrollTo(0,y)}
 function tbRmTr(t,x){TBS.tim[t].tr.splice(x,1);TBS.dirty=true;const y=scrollY;tbView();scrollTo(0,y)}
 async function tbBatal(){if(TBS.dirty&&!await konfirm('Batalkan isian?','Biaya tambahan yang belum disimpan akan hilang.','Ya, batalkan',true))return;

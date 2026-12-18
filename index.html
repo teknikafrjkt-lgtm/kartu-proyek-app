@@ -206,13 +206,14 @@ body.stg #envBar{display:block}body.stg{padding-top:26px}body.stg #nav{top:26px}
     <button class="nb" data-v="baru" id="navBaru"><svg class="ic"><use href="#i-plus"/></svg><span><span class="full">Proyek </span>baru</span></button>
     <button class="nb" data-v="daftar"><svg class="ic"><use href="#i-list"/></svg><span>Daftar<span class="full"> proyek</span></span></button>
     <button class="nb" data-v="aksi"><svg class="ic"><use href="#i-bell"/></svg><span>Tindakan</span><span class="badge" id="bdg" style="display:none"></span></button>
+    <button class="nb lain" data-v="ef"><svg class="ic"><use href="#i-sum"/></svg>Expert fee</button>
     <button class="nb lain" data-v="rekap"><svg class="ic"><use href="#i-sum"/></svg>Rekap</button>
     <button class="nb lain" data-v="master" id="navMaster" style="display:none"><svg class="ic"><use href="#i-gear"/></svg>Master</button>
     <button class="nb" id="navMore" aria-haspopup="true"><svg class="ic"><use href="#i-more"/></svg>Lainnya</button>
     <div class="me"><b id="meNama"></b><span id="meEmail"></span><br><span id="mePeran"></span><br><button id="btnKeluar">Keluar</button></div>
   </nav>
   <div id="moreSheet" role="menu"><div class="who" id="moreWho"></div>
-    <button data-go="rekap">Rekap</button><button data-go="master" id="moreMaster">Master</button><button id="moreKeluar">Keluar</button></div>
+    <button data-go="ef">Expert fee</button><button data-go="rekap">Rekap</button><button data-go="master" id="moreMaster">Master</button><button id="moreKeluar">Keluar</button></div>
   <header id="mtop"><img data-logo="LOGO_MARK" alt="AF&amp;R"><b>Kartu Proyek</b></header>
   <main id="main"></main>
 </div>
@@ -306,8 +307,8 @@ document.addEventListener('click',e=>{if(!e.target.closest('#moreSheet'))$('more
 window.addEventListener('beforeunload',e=>{if((S&&DIRTY)||(TBS&&TBS.dirty)){e.preventDefault();e.returnValue=''}});
 function go(v){V=v;document.querySelectorAll('#nav .nb[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='baru')||(v==='tb'&&b.dataset.v==='daftar')));
   if(v!=='tb')TBS=null;
-  $('navMore').classList.toggle('on',v==='rekap'||v==='master');
-  window.scrollTo(0,0);({home,baru:()=>{S=null;formBaru()},daftar:listView,aksi:listView,rekap,master,tb:tbView})[v]()}
+  $('navMore').classList.toggle('on',v==='ef'||v==='rekap'||v==='master');
+  window.scrollTo(0,0);({home,baru:()=>{S=null;formBaru()},daftar:listView,aksi:listView,ef:efView,rekap,master,tb:tbView})[v]()}
 const LV=()=>LIST.filter(x=>!DV||x.divisi===DV);
 function divTabs(){const d=O.divisiLihat||[];if(d.length<2)return'';
   return`<div class="dtabs" role="tablist">${[''].concat(d).map(x=>`<button role="tab" aria-selected="${x===DV}" class="${x===DV?'on':''}" onclick="DV='${esc(x)}';SEL=null;go(V)">${x?esc(titleCase(x)):'Semua divisi'}</button>`).join('')}</div>`}
@@ -416,7 +417,7 @@ function det(){const p=DET.p,b=DET.boleh,R=DET.rincian,T=DET.tim||[],teams=tims(
     <tr><td>Pemberi tugas</td><td>${esc(p.customer)}</td></tr><tr><td>Pemilik aset</td><td>${esc(p.pemilik||'-')}</td></tr><tr><td>Pengguna laporan</td><td>${esc(p.pengguna||'-')}</td></tr>
     <tr><td>Lokasi aset</td><td>${esc(p.lokasi||'-')}</td></tr><tr><td>Jenis aset</td><td>${esc(p.jenisAset||'-')}</td></tr><tr><td>Tujuan</td><td>${esc(p.tujuan||'-')}</td></tr>
     <tr><td>Survey</td><td>${p.tglMulai?tgl(p.tglMulai)+' s/d '+tgl(p.tglSelesai):'-'}</td></tr><tr><td>Marketing</td><td>${esc(p.marketing||'-')}</td></tr>
-    <tr><td>Penyusun</td><td>${esc(p.penyusun)}</td></tr><tr><td>Manajer</td><td>${esc(p.manajer||'-')}</td></tr>${p.idProject?`<tr><td>ID Project</td><td><b>${esc(p.idProject)}</b></td></tr>`:''}</table>
+    ${bc?'':`<tr><td>Pekerjaan final</td><td>${finalCell(p,b)}</td></tr>`}<tr><td>Penyusun</td><td>${esc(p.penyusun)}</td></tr><tr><td>Manajer</td><td>${esc(p.manajer||'-')}</td></tr>${p.idProject?`<tr><td>ID Project</td><td><b>${esc(p.idProject)}</b></td></tr>`:''}</table>
     ${p.feeInput&&!bc?`<div class="pv">${esc(catatanFee(p))}</div>`:''}</div>
     <div>${(DET.addenda||[]).length?(()=>{const A=DET.addenda,sum=k=>num(p[k])+A.reduce((x,a)=>x+num(a[k]),0);
       return`<h2>Addendum</h2><table><tr><th>Kartu</th><th>Status</th><th class="n">Anggaran survey</th>${bc?'':'<th class="n">Fee excl. PPN</th>'}</tr>
@@ -768,6 +769,83 @@ async function save(){terapkanMalam();if(S._keu&&!String(S.alasanKeu||'').trim()
   b.disabled=false;b.textContent='Simpan';if(!r.ok){msg(r.errors.join('\n'),'err');return}
   if(!S.id)hapusDraf();S=null;DIRTY=false;await refreshList();V='daftar';SEL=r.id;DTAB='ring';go('daftar');
   setTimeout(()=>toast('Tersimpan sebagai '+r.id+'.'+(r.note?'\n'+r.note:'')),300)}
+
+/* ---------- pekerjaan final (detail) ---------- */
+function finalCell(p,b){const f=p.pekerjaanFinal,ef=DET.ef;
+  let h=f?`<b>${tgl(f)}</b>${b.batalFinal?' <button class="x" onclick="tandaiFinal(false)">Batalkan</button>':''}`:'Belum';
+  if(!f&&b.final)h+=`<div class="lokr" style="margin:6px 0 0"><input type="date" id="tglFinal" value="${hariIni()}" aria-label="Tanggal pekerjaan final"><button class="btn s" onclick="tandaiFinal(true)">Tandai pekerjaan final</button></div>`;
+  if(ef)h+=`<div style="font-size:12px;color:var(--mut)">Expert fee ${esc(String(EFL[ef.status]).toLowerCase())}, pengajuan ${bulanTeks(ef.bulan)}. Kartu tidak bisa diubah.</div>`;
+  return h}
+async function tandaiFinal(v){const id=DET.p.id,t=v?$('tglFinal').value:'';
+  if(v&&!t){msg('Isi tanggal pekerjaan final.','err');return}
+  if(!await konfirm(v?'Tandai pekerjaan final?':'Batalkan status final?',v?id+' dinyatakan selesai pada '+tgl(t)+' dan bisa diajukan expert fee-nya.':id+' tidak bisa diajukan expert fee sampai ditandai final lagi.',v?'Tandai final':'Batalkan final',!v))return;
+  let r;try{r=await call('tandaiFinal',id,t)}catch(e){msg(e.message,'err');return}
+  if(!r.ok){msg(r.error,'err');return}openDet(id,()=>toast(v?'Pekerjaan ditandai final.':'Status final dibatalkan.'))}
+
+/* ---------- pengajuan expert fee ---------- */
+const EFL={DIAJUKAN:'Diajukan',DISETUJUI:'Disetujui',DIKEMBALIKAN:'Dikembalikan',DIBAYAR:'Dibayar'};
+const EFC={DIAJUKAN:'st-MENUNGGU',DISETUJUI:'st-DISETUJUI',DIKEMBALIKAN:'st-REVISI',DIBAYAR:'st-LUNAS'};
+const BLNP=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const bulanTeks=b=>{const m=String(b||'').match(/^(\d{4})-(\d{2})$/);return m?BLNP[m[2]-1]+' '+m[1]:esc(b)};
+let EF={bulan:'',data:null,pilih:{},putus:{},tglBayar:'',seq:0};
+async function efView(){if(!EF.bulan)EF.bulan=hariIni().slice(0,7);const n=++EF.seq;EF.data=null;EF.pilih={};EF.putus={};efRender();
+  let d;try{d=await call('listEF',EF.bulan)}catch(e){fail(e);return}
+  if(n!==EF.seq||V!=='ef')return;EF.data=d;efRender()}
+const efRows=()=>(EF.data?EF.data.rows:[]).filter(x=>!DV||x.divisi===DV);
+const efLayak=()=>(EF.data?EF.data.layak:[]).filter(x=>!DV||x.divisi===DV);
+const efCek=(map,id)=>`<input type="checkbox" style="width:auto" aria-label="Pilih ${esc(id)}"${EF[map][id]?' checked':''} onchange="EF.${map}['${esc(id)}']=this.checked">`;
+function efRender(){if(V!=='ef')return;const d=EF.data,a=O.akses,R=efRows(),L=efLayak(),aktif=R.filter(x=>x.status!=='DIKEMBALIKAN');
+  const sum=(l,k)=>l.reduce((s,x)=>s+num(x[k]),0),putus=R.some(x=>x.bolehPutuskan),bayar=R.some(x=>x.bolehBayar);
+  const tunggu=[...new Set((d?d.menunggu:[]).filter(x=>!DV||x.divisi===DV).map(x=>x.bulan))].sort();
+  let h=`<h1>Expert fee</h1><div class="sub">Pengajuan expert fee bulanan. Yang disetujui tetapi belum dibayar terbawa ke bulan berikutnya.</div>${divTabs()}
+  <div class="card" style="margin-bottom:16px"><div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap"><div><label for="efBln" style="margin-top:0">Bulan pengajuan</label><input type="month" id="efBln" value="${esc(EF.bulan)}" onchange="if(this.value){EF.bulan=this.value;efView()}" style="max-width:220px"></div>
+  <button class="btn" onclick="efExcel()"${aktif.length?'':' disabled'}>Unduh Excel</button></div>
+  ${tunggu.length?`<div style="font-size:12.5px;color:var(--amber);margin-top:8px">Masih ada yang menunggu persetujuan di: ${tunggu.map(b=>`<a href="#" onclick="EF.bulan='${esc(b)}';efView();return false">${bulanTeks(b)}</a>`).join(', ')}</div>`:''}<div class="msg" id="msg" role="status"></div></div>`;
+  if(!d){$('main').innerHTML=h+skel(5);return}
+  h+=`<div class="card" style="margin-bottom:16px"><h2>Pengajuan ${bulanTeks(EF.bulan)}</h2>`;
+  if(!R.length)h+='<div class="empty"><b>Belum ada pengajuan</b></div>';
+  else{h+=`${bayar?`<label for="efTgl" style="margin-top:0">Tanggal bayar</label><input type="date" id="efTgl" value="${esc(EF.tglBayar||hariIni())}" onchange="EF.tglBayar=this.value" style="max-width:220px;margin-bottom:8px">`:''}
+    <div class="scroll"><table><tr>${putus?'<th></th>':''}<th>No. kartu</th><th>Klien</th><th class="n">Expert fee</th><th class="n">QC insentif</th><th class="n">Total</th><th>Status</th><th>Tgl bayar</th></tr>
+    ${R.map(x=>`<tr>${putus?`<td>${x.bolehPutuskan?efCek('putus',x.idProyek):''}</td>`:''}
+    <td><a href="#" onclick="openFrom('daftar','${esc(x.idProyek)}','ring');return false"><b>${esc(x.idProyek)}</b></a>${x.bawaan?`<div style="font-size:11.5px;color:var(--amber)">bawaan ${bulanTeks(x.bulan)}</div>`:''}</td>
+    <td>${esc(x.customer)}${x.catatan?`<div style="font-size:11.5px;color:var(--mut)">${esc(x.catatan)}</div>`:''}</td><td class="n">${rp(x.expertFee)}</td><td class="n">${rp(x.qc)}</td><td class="n">${rp(x.expertFee+x.qc)}</td>
+    <td><span class="pill ${EFC[x.status]||''}">${EFL[x.status]||esc(x.status)}</span></td>
+    <td>${x.tglBayar?tgl(x.tglBayar):''}${x.bolehBayar?(x.status==='DIBAYAR'?` <button class="x" onclick="efBayar('${esc(x.idProyek)}',false)">Batalkan</button>`:`<button class="btn g s" onclick="efBayar('${esc(x.idProyek)}',true)">Tandai dibayar</button>`):''}</td></tr>`).join('')}
+    <tr class="tot"><td colspan="${putus?3:2}">Total (tanpa yang dikembalikan)</td><td class="n">${rp(sum(aktif,'expertFee'))}</td><td class="n">${rp(sum(aktif,'qc'))}</td><td class="n">${rp(sum(aktif,'expertFee')+sum(aktif,'qc'))}</td><td colspan="2"></td></tr></table></div>`;
+    if(putus)h+=`<label for="efCat">Catatan (wajib bila dikembalikan)</label><textarea id="efCat" rows="2"></textarea><div class="btns"><button class="btn g" onclick="efPutus(true)">Setujui yang dicentang</button><button class="btn" onclick="efPutus(false)">Kembalikan yang dicentang</button></div>`}
+  h+='</div>';
+  if(a.divisi.length){h+=`<div class="card"><h2>Ajukan expert fee</h2>`;
+    h+=L.length?`<div style="font-size:13px;color:var(--mut);margin-bottom:6px">Kartu disetujui yang pekerjaannya sudah final dan belum diajukan.</div><div class="scroll"><table><tr><th></th><th>No. kartu</th><th>Klien</th><th>Final</th><th class="n">Expert fee</th><th class="n">QC insentif</th><th class="n">Total</th></tr>
+      ${L.map(x=>`<tr><td>${efCek('pilih',x.idProyek)}</td><td><b>${esc(x.idProyek)}</b></td><td>${esc(x.customer)}</td><td>${tgl(x.tglFinal)}</td><td class="n">${rp(x.expertFee)}</td><td class="n">${rp(x.qc)}</td><td class="n">${rp(x.expertFee+x.qc)}</td></tr>`).join('')}</table></div>
+      <div class="btns"><button class="btn b" onclick="efAjukan()">Ajukan untuk ${bulanTeks(EF.bulan)}</button></div>`
+      :'<div class="empty"><b>Tidak ada proyek yang bisa diajukan</b>Tandai pekerjaan final di detail kartu yang sudah disetujui.</div>';
+    h+='</div>'}
+  $('main').innerHTML=h}
+async function efKirim(sukses,fn,...args){msg('Menyimpan…');let r;
+  try{r=await call(fn,...args)}catch(e){msg(e.message,'err');return}
+  if(!r.ok){msg(r.error,'err');return}await efView();toast(r.info||sukses)}
+async function efAjukan(){const l=efLayak().filter(x=>EF.pilih[x.idProyek]);if(!l.length){msg('Pilih minimal satu proyek.','err');return}
+  const tot=l.reduce((s,x)=>s+x.expertFee+x.qc,0);
+  if(!await konfirm('Ajukan expert fee '+bulanTeks(EF.bulan)+'?',l.length+' proyek, total '+rp(tot)+'. Manajer divisi akan diberi tahu lewat email.','Ajukan'))return;
+  efKirim('Diajukan.','ajukanEF',EF.bulan,l.map(x=>x.idProyek))}
+async function efPutus(setuju){const ids=efRows().filter(x=>x.bolehPutuskan&&EF.putus[x.idProyek]).map(x=>x.idProyek),cat=$('efCat').value.trim();
+  if(!ids.length){msg('Centang minimal satu proyek.','err');return}
+  if(!setuju&&!cat){msg('Tulis alasan pengembalian di kolom catatan.','err');$('efCat').focus();return}
+  if(!await konfirm((setuju?'Setujui ':'Kembalikan ')+ids.length+' proyek?',setuju?'Keuangan bisa membayar yang disetujui.':'Proyek yang dikembalikan bisa diajukan ulang.',setuju?'Setujui':'Kembalikan'))return;
+  efKirim('Tersimpan.','putuskanEF',ids,setuju,cat)}
+async function efBayar(id,v){const t=v?($('efTgl')||{}).value:'';if(v&&!t){msg('Isi tanggal bayar.','err');return}
+  if(!v&&!await konfirm('Batalkan status dibayar?',id+' kembali berstatus belum dibayar.','Batalkan pembayaran',true))return;
+  efKirim(v?'Ditandai dibayar.':'Pembayaran dibatalkan.','bayarEF',id,v,t)}
+/** Kolom mengikuti sheet "PENGAJUAN EF <BULAN>" di Excel kantor. */
+function efExcel(){const l=efRows().filter(x=>x.status!=='DIKEMBALIKAN');if(!l.length){toast('Tidak ada data untuk bulan ini.',true);return}
+  const rows=[['NO','NO. ID','NO. PNW/SPK/SO','FEE PROJECT EXCLUDE PPN','NAMA PERUSAHAAN','MARKETING','INSENTIF QC & PENILAI RMK (TTD)','EXPERT FEE','STATUS PEKERJAAN','TANGGAL FINAL','STATUS PEMBAYARAN','KOREKSI FEE','APROVAL','TANGGAL AP','TANGGAL BAYAR','NO. KARTU','BAWAAN']]
+    .concat(l.map((x,i)=>[i+1,x.idProject||'',x.penawaran||x.spk||x.noSO||'',Math.round(num(x.feeExcl)),x.customer,x.marketing,num(x.qc),num(x.expertFee),'FINAL',x.tglFinal?tgl(x.tglFinal):'',
+      x.status==='DIBAYAR'?'PAID':'UNPAID','',x.status==='DIAJUKAN'?'':'APROVAL',x.waktuSetuju?tgl(x.waktuSetuju):'',x.tglBayar?tgl(x.tglBayar):'',x.idProyek,x.bawaan?bulanTeks(x.bulan):'']));
+  const sum=k=>l.reduce((s,x)=>s+num(x[k]),0);
+  rows.push(['','','TOTAL',Math.round(sum('feeExcl')),'','',sum('qc'),sum('expertFee'),'','','','','','','','','']);
+  const blob=buatXlsx(rows,[6,16,30,20,34,18,20,16,16,16,18,14,12,16,16,18,18],'PENGAJUAN EF '+bulanTeks(EF.bulan).toUpperCase()),
+    nama='Pengajuan Expert Fee '+bulanTeks(EF.bulan)+(DV?' '+titleCase(DV):'')+'.xlsx',url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download=nama;document.body.appendChild(a);a.click();a.remove();toast('Excel dibuat: '+nama)}
 
 /* ---------- rekap ---------- */
 /* ---------- unduh Excel (.xlsx dibuat di browser) ---------- */

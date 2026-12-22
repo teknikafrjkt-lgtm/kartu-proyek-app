@@ -297,12 +297,17 @@ async function start(){
   await refreshList();go(V)}
 function peran(a){return[a.admin?'Admin':'',a.manajer.length?'Manajer':'',a.keuangan&&!a.admin?'Keuangan':'',a.divisi.length&&!a.admin?'Penyusun':''].filter(String).join(', ')||'Hanya lihat'}
 async function refreshList(){LIST=await call('listProyek');const n=LIST.filter(x=>x.perluSaya).length;$('bdg').textContent=n;$('bdg').style.display=n?'':'none'}
+// Buka menu: tampilkan salinan yang ada, lalu ambil yang baru (perubahan orang lain).
+async function muatUlang(v){if(!['home','daftar','aksi','rekap'].includes(v))return;const lama=JSON.stringify(LIST);
+  try{await refreshList()}catch(e){return}
+  if(V!==v||JSON.stringify(LIST)===lama)return;
+  if($('items'))items();else go(v)}
 async function bolehPergi(){if(V==='tb'&&TBS&&TBS.dirty)return konfirm('Tinggalkan form?','Biaya tambahan yang belum disimpan akan hilang.','Tinggalkan',true);
   if(!(S&&DIRTY&&(V==='baru'||V==='edit')))return true;
   return konfirm('Tinggalkan form?','Perubahan yang belum disimpan akan hilang.'+(S.id?'':' Isian proyek baru tetap tersimpan sebagai draf di perangkat ini.'),'Tinggalkan',true)}
-document.querySelectorAll('#nav .nb[data-v]').forEach(b=>b.onclick=async()=>{if(!await bolehPergi())return;S=null;DIRTY=false;SEL=null;go(b.dataset.v)});
+document.querySelectorAll('#nav .nb[data-v]').forEach(b=>b.onclick=async()=>{if(!await bolehPergi())return;S=null;DIRTY=false;SEL=null;go(b.dataset.v);muatUlang(b.dataset.v)});
 $('navMore').onclick=e=>{e.stopPropagation();const s=$('moreSheet');s.style.display=s.style.display==='block'?'none':'block'};
-document.querySelectorAll('#moreSheet [data-go]').forEach(b=>b.onclick=async()=>{$('moreSheet').style.display='none';if(!await bolehPergi())return;S=null;DIRTY=false;SEL=null;go(b.dataset.go)});
+document.querySelectorAll('#moreSheet [data-go]').forEach(b=>b.onclick=async()=>{$('moreSheet').style.display='none';if(!await bolehPergi())return;S=null;DIRTY=false;SEL=null;go(b.dataset.go);muatUlang(b.dataset.go)});
 document.addEventListener('click',e=>{if(!e.target.closest('#moreSheet'))$('moreSheet').style.display='none'});
 window.addEventListener('beforeunload',e=>{if((S&&DIRTY)||(TBS&&TBS.dirty)){e.preventDefault();e.returnValue=''}});
 function go(v){V=v;document.querySelectorAll('#nav .nb[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='baru')||(v==='tb'&&b.dataset.v==='daftar')));
@@ -321,7 +326,7 @@ function home(){const a=O.akses,L=LV(),sum=(l,k)=>l.reduce((s,x)=>s+num(x[k]),0)
   const q=(judul,l,f,tab,kosong)=>l.length?`<div class="card tq"><h2>${judul}<span>${l.length}</span></h2>${l.slice(0,6).map(x=>row(x,f(x),tab)).join('')}${l.length>6?`<div class="btns"><button class="btn s" onclick="go('aksi')">Lihat semua ${l.length}</button></div>`:''}</div>`:'';
   const tugas=[
     a.manajer.length?q('Menunggu persetujuan Anda',L.filter(x=>x.status==='MENUNGGU'&&x.perluSaya),x=>rp(x.anggaran)+'<small>anggaran survey</small>','ring'):'',
-    a.keuangan?q('Belum lunas',ok.filter(x=>x.belumBayar),x=>rp(x.sisaBayar)+'<small>sisa dibayar</small>','bayar'):'',
+    a.keuangan?q('Belum lunas',L.filter(x=>x.tagih),x=>rp(x.sisaBayar)+'<small>sisa dibayar</small>','bayar'):'',
     a.keuangan?q('Perlu ID Project',ok.filter(x=>!x.idProject),x=>tgl(x.penawaranTgl)+'<small>tgl penawaran</small>','bayar'):'',
     a.divisi.length?q('Perlu direvisi',L.filter(x=>x.milikSaya&&x.status==='REVISI'),x=>'<span style="color:#9A4A00;font-weight:600">'+esc((x.catatan||'').slice(0,40))+'</span>','ring'):'',
     a.divisi.length?q('Ditolak, perlu diperbaiki',L.filter(x=>x.milikSaya&&x.status==='DITOLAK'),x=>'<span class="flag">'+esc((x.catatan||'').slice(0,40))+'</span>','ring'):'',

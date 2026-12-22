@@ -456,14 +456,17 @@ function det(){const p=DET.p,b=DET.boleh,R=DET.rincian,T=DET.tim||[],teams=tims(
         ${sisaTim>0?`<tr><td>Hotel &amp; transport tim (tanpa penerima)</td><td class="n">${rp(sisaTim)}</td><td>${bayarCell('TIM',+t,c[0],b)}</td></tr>`:''}${xs.map(y=>`<tr><td><b>Tambahan:</b> ${esc(y.uraian)}${y.satuan==='MD'?' ('+num(y.qty)+' MD × '+rp(y.rate)+')':''} → ${esc(y.pesawat?'perusahaan':y.ke)}<div style="font-size:12px;color:var(--mut)">${esc(y.alasan)}</div></td><td class="n">${rp(y.total)}</td><td>${y.pesawat?'<span style="font-size:12px;color:var(--mut)">Dibeli perusahaan</span>':tunggu?'<span style="font-size:12px;color:var(--mut)">Menunggu persetujuan</span>':bayarCell('TAMBAHAN',y.no,y,bt)}</td></tr>`).join('')}${sumP?`<tr><td>Tiket pesawat<div style="font-size:12px;color:var(--mut)">dibeli perusahaan, tidak ditransfer</div></td><td class="n">${rp(sumP)}</td><td><span style="font-size:12px;color:var(--mut)">Dibeli perusahaan</span></td></tr>`:''}</table></div>`})}}
   $('dp').innerHTML=h+'</div></section>'}
 function msg(t,c){const m=$('msg');if(m){m.className='msg '+(c||'');m.textContent=t}else toast(t,c==='err')}
-/** Biaya tambahan (kartu disetujui, tanpa persetujuan ulang): form per tim seperti langkah Lokasi & tim + Hotel & transport. */
-function tbBuka(){const R=DET.rincian||[],p=DET.p;
-  TBS={id:p.id,dirty:false,alasan:'',base:{anggaran:num(p.anggaran),porsi:num(p.porsi)},
+/** Biaya tambahan (kartu/tim disetujui, tanpa persetujuan ulang): form per tim seperti langkah Lokasi & tim + Hotel & transport. */
+function tbBuka(){const p=DET.p,semua=DET.rincian||[];
+  // Selagi tim tambahan menunggu, hanya tim yang sudah disetujui (tahap <= kunci) yang boleh diberi biaya tambahan.
+  const tunggu=p.status==='DISETUJUI'||DET.kunci==null?[]:tims(semua,[]).filter(t=>semua.some(r=>String(r.tim)===t&&num(r.tahap)>DET.kunci));
+  const R=semua.filter(r=>tunggu.indexOf(String(r.tim))<0);
+  TBS={id:p.id,tunggu:tunggu,dirty:false,alasan:'',base:{anggaran:num(p.anggaran),porsi:num(p.porsi)},
     tim:tims(R,[]).map(t=>{const ppl=R.filter(r=>String(r.tim)===t&&r.nama);
       return{no:t,lokasi:(ppl[0]||{}).lokasi||'',ppl:ppl.map(r=>({nama:r.nama,lkdk:r.lkdk||'',rate:num(r.rate),md:'',jml:'',ket:''})),hotel:{malam:'',kamar:'',rate:''},tr:[{jenis:'',qty:'',rate:''}],baru:[]}})};
   go('tb')}
 function tbView(){if(!TBS){go('daftar');return}
-  let h=`<h1>Biaya tambahan · ${esc(TBS.id)}</h1><div class="note"><span>Kartu tetap disetujui, tanpa persetujuan ulang. Isi hanya yang perlu ditambah, kolom kosong diabaikan.</span></div><div class="fwrap tbw"><div class="card">`;
+  let h=`<h1>Biaya tambahan · ${esc(TBS.id)}</h1><div class="note"><span>${TBS.tunggu.length?`Tim ${esc(TBS.tunggu.join(', '))} belum disetujui manajer, jadi tidak termasuk di sini. Biaya tambahan tim lain tidak perlu persetujuan ulang.`:'Kartu tetap disetujui, tanpa persetujuan ulang.'} Isi hanya yang perlu ditambah, kolom kosong diabaikan.</span></div><div class="fwrap tbw"><div class="card">`;
   TBS.tim.forEach((t,ti)=>{const A=`data-tt="${ti}"`;
     h+=`<div class="ta"><div class="h"><b>Tim ${esc(t.no)}: ${esc(t.lokasi||'lokasi belum diisi')}</b></div><h3>Tenaga ahli</h3>`;
     t.ppl.forEach((o,pi)=>{h+=`<div class="orang"><div class="h"><span><b>${esc(o.nama)}</b> <span style="font-size:12.5px;color:var(--mut)">${esc(o.lkdk)}${o.rate>0?', rate '+rp(o.rate):', rate belum ada'}</span></span></div>

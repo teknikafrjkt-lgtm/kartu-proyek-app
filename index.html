@@ -247,7 +247,9 @@ const bcPill=x=>isBC(x)?'<span class="pill st-REVISI" style="background:#E3EEF1;
 const lunas=belum=>belum?'<span class="pill st-BELUM">Belum lunas</span>':'<span class="pill st-LUNAS">Lunas</span>';
 const skel=n=>'<div class="card">'+Array.from({length:n||5},(_,i)=>`<span class="skel" style="width:${[60,90,75,85,50][i%5]}%"></span>`).join('')+'</div>';
 let TOKEN=null;try{TOKEN=localStorage.getItem('kp_token')}catch(e){}
-const store=t=>{TOKEN=t;try{t?localStorage.setItem('kp_token',t):localStorage.removeItem('kp_token')}catch(e){}};
+// Salinan getInit + daftar di perangkat ini, supaya app langsung tampil saat dibuka. Dihapus saat keluar/login.
+const CKEY='kp_cache';
+const store=t=>{TOKEN=t;try{localStorage.removeItem(CKEY);t?localStorage.setItem('kp_token',t):localStorage.removeItem('kp_token')}catch(e){}};
 function toast(t,err){const e=$('toast');e.textContent=t;e.className=err?'err':'';e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',err?6000:3500)}
 /** Ke server: di dalam Apps Script pakai google.script.run; di aplikasi terpasang (KP_API) pakai fetch tanpa cookie Google. */
 function gs(fn,...a){
@@ -287,16 +289,23 @@ $('btnKeluar').onclick=keluar;$('moreKeluar').onclick=keluar;
 let O=null,LIST=[],V='home',SEL=null,DET=null,DTAB=null,Q={q:'',st:'',jk:''},DV='';
 let TBS=null,S=null,STEP=1,PV=null,pvT=null,DIRTY=false,M={key:'USERS',data:null};
 
+function kepala(){const a=O.akses;$('yr').textContent='Tahun '+O.tahun;$('meNama').textContent=a.nama;$('meEmail').textContent=a.me;
+  $('mePeran').textContent=peran(a);$('moreWho').textContent=a.nama+' · '+a.me;
+  $('navMaster').style.display=a.admin?'':'none';$('moreMaster').style.display=a.admin?'':'none';$('navBaru').style.display=a.divisi.length?'':'none'}
+function badge(){const n=LIST.filter(x=>x.perluSaya).length;$('bdg').textContent=n;$('bdg').style.display=n?'':'none'}
+function simpanCache(){try{if(TOKEN&&O)localStorage.setItem(CKEY,JSON.stringify({o:O,l:LIST}))}catch(e){}}
 async function start(){
   if(!TOKEN){showLogin();return}
-  $('login').style.display='none';$('app').style.display='block';$('main').innerHTML='<h1><span class="skel" style="width:220px;height:22px"></span></h1>'+skel(6);
-  try{O=await call('getInit')}catch(e){return}
-  const a=O.akses;$('yr').textContent='Tahun '+O.tahun;$('meNama').textContent=a.nama;$('meEmail').textContent=a.me;
-  $('mePeran').textContent=peran(a);$('moreWho').textContent=a.nama+' · '+a.me;
-  $('navMaster').style.display=a.admin?'':'none';$('moreMaster').style.display=a.admin?'':'none';$('navBaru').style.display=a.divisi.length?'':'none';
-  await refreshList();go(V)}
+  $('login').style.display='none';$('app').style.display='block';
+  let c=null;try{c=localStorage.getItem(CKEY)}catch(e){}
+  if(c)try{const x=JSON.parse(c);O=x.o;LIST=x.l;kepala();badge();go(V)}catch(e){c=null}
+  if(!c)$('main').innerHTML='<h1><span class="skel" style="width:220px;height:22px"></span></h1>'+skel(6);
+  try{[O,LIST]=await Promise.all([call('getInit'),call('listProyek')])}catch(e){fail(e);return}
+  kepala();badge();simpanCache();
+  if(!c)go(V);
+  else if(c!==JSON.stringify({o:O,l:LIST})&&['home','daftar','aksi','rekap'].includes(V)){if($('items'))items();else go(V)}}
 function peran(a){return[a.admin?'Admin':'',a.manajer.length?'Manajer':'',a.keuangan&&!a.admin?'Keuangan':'',a.divisi.length&&!a.admin?'Penyusun':''].filter(String).join(', ')||'Hanya lihat'}
-async function refreshList(){LIST=await call('listProyek');const n=LIST.filter(x=>x.perluSaya).length;$('bdg').textContent=n;$('bdg').style.display=n?'':'none'}
+async function refreshList(){LIST=await call('listProyek');badge();simpanCache()}
 // Buka menu: tampilkan salinan yang ada, lalu ambil yang baru (perubahan orang lain).
 async function muatUlang(v){if(!['home','daftar','aksi','rekap'].includes(v))return;const lama=JSON.stringify(LIST);
   try{await refreshList()}catch(e){return}

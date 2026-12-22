@@ -297,12 +297,17 @@ async function start(){
   await refreshList();go(V)}
 function peran(a){return[a.admin?'Admin':'',a.manajer.length?'Manajer':'',a.keuangan&&!a.admin?'Keuangan':'',a.divisi.length&&!a.admin?'Penyusun':''].filter(String).join(', ')||'Hanya lihat'}
 async function refreshList(){LIST=await call('listProyek');const n=LIST.filter(x=>x.perluSaya).length;$('bdg').textContent=n;$('bdg').style.display=n?'':'none'}
+// Buka menu: tampilkan salinan yang ada, lalu ambil yang baru (perubahan orang lain).
+async function muatUlang(v){if(!['home','daftar','aksi','rekap'].includes(v))return;const lama=JSON.stringify(LIST);
+  try{await refreshList()}catch(e){return}
+  if(V!==v||JSON.stringify(LIST)===lama)return;
+  if($('items'))items();else go(v)}
 async function bolehPergi(){if(V==='tb'&&TBS&&TBS.dirty)return konfirm('Tinggalkan form?','Biaya tambahan yang belum disimpan akan hilang.','Tinggalkan',true);
   if(!(S&&DIRTY&&(V==='baru'||V==='edit')))return true;
   return konfirm('Tinggalkan form?','Perubahan yang belum disimpan akan hilang.'+(S.id?'':' Isian proyek baru tetap tersimpan sebagai draf di perangkat ini.'),'Tinggalkan',true)}
-document.querySelectorAll('#nav .nb[data-v]').forEach(b=>b.onclick=async()=>{if(!await bolehPergi())return;S=null;DIRTY=false;SEL=null;go(b.dataset.v)});
+document.querySelectorAll('#nav .nb[data-v]').forEach(b=>b.onclick=async()=>{if(!await bolehPergi())return;S=null;DIRTY=false;SEL=null;go(b.dataset.v);muatUlang(b.dataset.v)});
 $('navMore').onclick=e=>{e.stopPropagation();const s=$('moreSheet');s.style.display=s.style.display==='block'?'none':'block'};
-document.querySelectorAll('#moreSheet [data-go]').forEach(b=>b.onclick=async()=>{$('moreSheet').style.display='none';if(!await bolehPergi())return;S=null;DIRTY=false;SEL=null;go(b.dataset.go)});
+document.querySelectorAll('#moreSheet [data-go]').forEach(b=>b.onclick=async()=>{$('moreSheet').style.display='none';if(!await bolehPergi())return;S=null;DIRTY=false;SEL=null;go(b.dataset.go);muatUlang(b.dataset.go)});
 document.addEventListener('click',e=>{if(!e.target.closest('#moreSheet'))$('moreSheet').style.display='none'});
 window.addEventListener('beforeunload',e=>{if((S&&DIRTY)||(TBS&&TBS.dirty)){e.preventDefault();e.returnValue=''}});
 function go(v){V=v;document.querySelectorAll('#nav .nb[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v||(v==='edit'&&b.dataset.v==='baru')||(v==='tb'&&b.dataset.v==='daftar')));
